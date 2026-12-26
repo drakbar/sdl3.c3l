@@ -2,26 +2,26 @@ module sdl3;
 
 typedef SpinLock = int;
 
-macro @atomic_dec_ref(&a) => atomic_add(&a, -1) == 1;
-macro @atomic_inc_ref(&a) => atomic_add(&a, 1);
+macro AtomicInt.atomic_dec_ref(&a) => atomic_add(a, -1) == 1;
+macro AtomicInt.atomic_inc_ref(&a) => atomic_add(a, 1);
 
 struct AtomicInt
 {
     int value;
 }
 
-fn int atomic_add(AtomicInt* a, int v) @extern("SDL_AtomicAdd");
-fn bool atomic_compare_and_swap(AtomicInt* a, int oldval, int newval) @extern("SDL_AtomicCompareAndSwap");
-fn bool atomic_compare_and_swap_pointer(void** a, void* oldval, void* newval) @extern("SDL_AtomicCompareAndSwapPointer");
-fn int atomic_get(AtomicInt* a) @extern("SDL_AtomicGet");
-fn void* atomic_get_ptr(void** a) @extern("SDL_AtomicGetPtr");
-fn int atomic_set(AtomicInt* a, int v) @extern("SDL_AtomicSet");
-fn void* atomic_set_ptr(void** a, void* v) @extern("SDL_AtomicSetPtr");
-fn void lock_spinlock(SpinLock* lock) @extern("SDL_LockSpinlock");
-fn void memory_barrier_acquire_function() @extern("SDL_MemoryBarrierAcquireFunction");
-fn void memory_barrier_release_function() @extern("SDL_MemoryBarrierReleaseFunction");
-fn bool try_lock_spinlock(SpinLock* lock) @extern("SDL_TryLockSpinlock");
-fn void unlock_spinlock(SpinLock* lock) @extern("SDL_UnlockSpinlock");
+fn int atomic_add(AtomicInt* a, int v) @cname("SDL_AtomicAdd");
+fn bool atomic_compare_and_swap(AtomicInt* a, int oldval, int newval) @cname("SDL_AtomicCompareAndSwap");
+fn bool atomic_compare_and_swap_pointer(void** a, void* oldval, void* newval) @cname("SDL_AtomicCompareAndSwapPointer");
+fn int atomic_get(AtomicInt* a) @cname("SDL_AtomicGet");
+fn void* atomic_get_ptr(void** a) @cname("SDL_AtomicGetPtr");
+fn int atomic_set(AtomicInt* a, int v) @cname("SDL_AtomicSet");
+fn void* atomic_set_ptr(void** a, void* v) @cname("SDL_AtomicSetPtr");
+fn void lock_spinlock(SpinLock* lock) @cname("SDL_LockSpinlock");
+fn void memory_barrier_acquire_function() @cname("SDL_MemoryBarrierAcquireFunction");
+fn void memory_barrier_release_function() @cname("SDL_MemoryBarrierReleaseFunction");
+fn bool try_lock_spinlock(SpinLock* lock) @cname("SDL_TryLockSpinlock");
+fn void unlock_spinlock(SpinLock* lock) @cname("SDL_UnlockSpinlock");
 
 module sdl3;
 
@@ -30,17 +30,17 @@ const uint AUDIO_MASK_FLOAT       =  (1u<<8);
 const uint AUDIO_MASK_BIG_ENDIAN  =  (1u<<12);
 const uint AUDIO_MASK_SIGNED      =  (1u<<15);
 
-macro @audio_bitsize(&x)  => ((&x) & AUDIO_MASK_BITSIZE);
-macro @audio_bytesize(&x) => (@audio_bitsize(&x) / 8);
-macro @audio_is_float(&x) => ((&x) &  AUDIO_MASK_FLOAT);
-macro @audio_is_bigendian(&x) => ((&x) & AUDIO_MASK_BIG_ENDIAN);
-macro @audio_is_little_endian(&x) => (!@audio_is_big_endian(&x));
-macro @audio_is_signed(&x) => ((&x) & AUDIO_MASK_SIGNED);
-macro @audio_is_int(&x) => (!@audio_is_float(&x));
-macro @audio_is_unsigned(&x) => (!@audio_is_signed(&x));
+macro uint AudioFormat.audio_bitsize(self) => (uint)self & AUDIO_MASK_BITSIZE;
+macro uint AudioFormat.audio_bytesize(self) => self.audio_bitsize() / 8;
+macro bool AudioFormat.audio_is_float(self) => ((uint)self & AUDIO_MASK_FLOAT) != 0;
+macro bool AudioFormat.audio_is_big_endian(self) => ((uint)self & AUDIO_MASK_BIG_ENDIAN) != 0;
+macro bool AudioFormat.audio_is_little_endian(self) => !self.audio_is_big_endian();
+macro bool AudioFormat.audio_is_signed(self) => ((uint)self & AUDIO_MASK_SIGNED) != 0;
+macro bool AudioFormat.audio_is_int(self) => !self.audio_is_float();
+macro bool AudioFormat.audio_is_unsigned(self) => !self.audio_is_signed();
 
 typedef AudioDeviceID = uint;
-typedef AudioFormat = uint;
+typedef AudioFormat @constinit = uint;
 typedef AudioStream = void*;
 
 alias AudioPostmixCallback = fn void(void* userdata, AudioSpec* spec, float* buffer, int buflen);
@@ -53,9 +53,9 @@ struct AudioSpec
     int freq;
 }
 
-fn int _convert_audio_samples(AudioSpec* src_spec, ZString src_data, int src_len, AudioSpec* dst_spec, char** dst_data, int* dst_len) @extern("SDL_ConvertAudioSamples");
-fn int _load_wav(ZString path, AudioSpec* spec, char** audio_buf, uint* audio_len) @extern("SDL_LoadWAV");
-fn int _load_wav_io(IOStream* src, bool closeio, AudioSpec* spec, char** audio_buf, uint* audio_len) @extern("SDL_LoadWAV_IO");
+fn int _convert_audio_samples(AudioSpec* src_spec, ZString src_data, int src_len, AudioSpec* dst_spec, char** dst_data, int* dst_len) @cname("SDL_ConvertAudioSamples");
+fn int _load_wav(ZString path, AudioSpec* spec, char** audio_buf, uint* audio_len) @cname("SDL_LoadWAV");
+fn int _load_wav_io(IOStream* src, bool closeio, AudioSpec* spec, char** audio_buf, uint* audio_len) @cname("SDL_LoadWAV_IO");
 
 macro int convert_audio_samples(AudioSpec* src_spec, ZString src_data, AudioSpec* dst_spec, ZString[] dst_data)
 {
@@ -77,56 +77,56 @@ macro int load_wav_io(IOStream* src, bool closeio, AudioSpec* spec, char** audio
 }
 
 
-fn bool audio_device_paused(AudioDeviceID dev) @extern("SDL_AudioDevicePaused");
-fn int bind_audio_stream(AudioDeviceID devid, AudioStream* stream) @extern("SDL_BindAudioStream");
-fn int bind_audio_streams(AudioDeviceID devid, AudioStream** streams, int num_streams) @extern("SDL_BindAudioStreams");
-fn int clear_audio_stream(AudioStream* stream) @extern("SDL_ClearAudioStream");
-fn void close_audio_device(AudioDeviceID devid) @extern("SDL_CloseAudioDevice");
-fn AudioStream* create_audio_stream(AudioSpec* src_spec, AudioSpec* dst_spec) @extern("SDL_CreateAudioStream");
-fn void destroy_audio_stream(AudioStream* stream) @extern("SDL_DestroyAudioStream");
-fn int flush_audio_stream(AudioStream* stream) @extern("SDL_FlushAudioStream");
-fn int* get_audio_device_channel_map(AudioDeviceID devid, int* count) @extern("SDL_GetAudioDeviceChannelMap");
-fn int get_audio_device_format(AudioDeviceID devid, AudioSpec* spec, int* sample_frames) @extern("SDL_GetAudioDeviceFormat");
-fn float get_audio_device_gain(AudioDeviceID devid) @extern("SDL_GetAudioDeviceGain");
-fn ZString get_audio_device_name(AudioDeviceID devid) @extern("SDL_GetAudioDeviceName");
-fn ZString get_audio_driver(int index) @extern("SDL_GetAudioDriver");
-fn ZString get_audio_format_name(AudioFormat format) @extern("SDL_GetAudioFormatName");
-fn AudioDeviceID* get_audio_playback_devices(int* count) @extern("SDL_GetAudioPlaybackDevices");
-fn AudioDeviceID* get_audio_recording_devices(int* count) @extern("SDL_GetAudioRecordingDevices");
-fn int get_audio_stream_available(AudioStream* stream) @extern("SDL_GetAudioStreamAvailable");
-fn int get_audio_stream_data(AudioStream* stream, void* buf, int len) @extern("SDL_GetAudioStreamData");
-fn AudioDeviceID get_audio_stream_device(AudioStream* stream) @extern("SDL_GetAudioStreamDevice");
-fn int get_audio_stream_format(AudioStream* stream, AudioSpec* src_spec, AudioSpec* dst_spec) @extern("SDL_GetAudioStreamFormat");
-fn float get_audio_stream_frequency_ratio(AudioStream* stream) @extern("SDL_GetAudioStreamFrequencyRatio");
-fn float get_audio_stream_gain(AudioStream* stream) @extern("SDL_GetAudioStreamGain");
-fn int* get_audio_stream_input_channel_map(AudioStream* stream, int* count) @extern("SDL_GetAudioStreamInputChannelMap");
-fn int* get_audio_stream_output_channel_map(AudioStream* stream, int* count) @extern("SDL_GetAudioStreamOutputChannelMap");
-fn PropertiesID get_audio_stream_properties(AudioStream* stream) @extern("SDL_GetAudioStreamProperties");
-fn int get_audio_stream_queued(AudioStream* stream) @extern("SDL_GetAudioStreamQueued");
-fn ZString get_current_audio_driver() @extern("SDL_GetCurrentAudioDriver");
-fn int get_num_audio_drivers() @extern("SDL_GetNumAudioDrivers");
-fn int get_silence_value_for_format(AudioFormat format) @extern("SDL_GetSilenceValueForFormat");
-fn int lock_audio_stream(AudioStream* stream) @extern("SDL_LockAudioStream");
-fn int mix_audio(ZString dst, ZString src, AudioFormat format, uint len, float volume) @extern("SDL_MixAudio");
-fn AudioDeviceID open_audio_device(AudioDeviceID devid, AudioSpec* spec) @extern("SDL_OpenAudioDevice");
-fn AudioStream* open_audio_device_stream(AudioDeviceID devid, AudioSpec* spec, AudioStreamCallback callback, void* userdata) @extern("SDL_OpenAudioDeviceStream");
-fn int pause_audio_device(AudioDeviceID dev) @extern("SDL_PauseAudioDevice");
-fn int pause_audio_stream_device(AudioStream* stream) @extern("SDL_PauseAudioStreamDevice");
-fn int put_audio_stream_data(AudioStream* stream, void* buf, int len) @extern("SDL_PutAudioStreamData");
-fn int resume_audio_device(AudioDeviceID dev) @extern("SDL_ResumeAudioDevice");
-fn int resume_audio_stream_device(AudioStream* stream) @extern("SDL_ResumeAudioStreamDevice");
-fn int set_audio_device_gain(AudioDeviceID devid, float gain) @extern("SDL_SetAudioDeviceGain");
-fn int set_audio_postmix_callback(AudioDeviceID devid, AudioPostmixCallback callback, void* userdata) @extern("SDL_SetAudioPostmixCallback");
-fn int set_audio_stream_format(AudioStream* stream, AudioSpec* src_spec, AudioSpec* dst_spec) @extern("SDL_SetAudioStreamFormat");
-fn int set_audio_stream_frequency_ratio(AudioStream* stream, float ratio) @extern("SDL_SetAudioStreamFrequencyRatio");
-fn int set_audio_stream_gain(AudioStream* stream, float gain) @extern("SDL_SetAudioStreamGain");
-fn int set_audio_stream_get_callback(AudioStream* stream, AudioStreamCallback callback, void* userdata) @extern("SDL_SetAudioStreamGetCallback");
-fn int set_audio_stream_input_channel_map(AudioStream* stream, int* chmap, int count) @extern("SDL_SetAudioStreamInputChannelMap");
-fn int set_audio_stream_output_channel_map(AudioStream* stream, int* chmap, int count) @extern("SDL_SetAudioStreamOutputChannelMap");
-fn int set_audio_stream_put_callback(AudioStream* stream, AudioStreamCallback callback, void* userdata) @extern("SDL_SetAudioStreamPutCallback");
-fn void unbind_audio_stream(AudioStream* stream) @extern("SDL_UnbindAudioStream");
-fn void unbind_audio_streams(AudioStream** streams, int num_streams) @extern("SDL_UnbindAudioStreams");
-fn int unlock_audio_stream(AudioStream* stream) @extern("SDL_UnlockAudioStream");
+fn bool audio_device_paused(AudioDeviceID dev) @cname("SDL_AudioDevicePaused");
+fn int bind_audio_stream(AudioDeviceID devid, AudioStream* stream) @cname("SDL_BindAudioStream");
+fn int bind_audio_streams(AudioDeviceID devid, AudioStream** streams, int num_streams) @cname("SDL_BindAudioStreams");
+fn int clear_audio_stream(AudioStream* stream) @cname("SDL_ClearAudioStream");
+fn void close_audio_device(AudioDeviceID devid) @cname("SDL_CloseAudioDevice");
+fn AudioStream* create_audio_stream(AudioSpec* src_spec, AudioSpec* dst_spec) @cname("SDL_CreateAudioStream");
+fn void destroy_audio_stream(AudioStream* stream) @cname("SDL_DestroyAudioStream");
+fn int flush_audio_stream(AudioStream* stream) @cname("SDL_FlushAudioStream");
+fn int* get_audio_device_channel_map(AudioDeviceID devid, int* count) @cname("SDL_GetAudioDeviceChannelMap");
+fn int get_audio_device_format(AudioDeviceID devid, AudioSpec* spec, int* sample_frames) @cname("SDL_GetAudioDeviceFormat");
+fn float get_audio_device_gain(AudioDeviceID devid) @cname("SDL_GetAudioDeviceGain");
+fn ZString get_audio_device_name(AudioDeviceID devid) @cname("SDL_GetAudioDeviceName");
+fn ZString get_audio_driver(int index) @cname("SDL_GetAudioDriver");
+fn ZString get_audio_format_name(AudioFormat format) @cname("SDL_GetAudioFormatName");
+fn AudioDeviceID* get_audio_playback_devices(int* count) @cname("SDL_GetAudioPlaybackDevices");
+fn AudioDeviceID* get_audio_recording_devices(int* count) @cname("SDL_GetAudioRecordingDevices");
+fn int get_audio_stream_available(AudioStream* stream) @cname("SDL_GetAudioStreamAvailable");
+fn int get_audio_stream_data(AudioStream* stream, void* buf, int len) @cname("SDL_GetAudioStreamData");
+fn AudioDeviceID get_audio_stream_device(AudioStream* stream) @cname("SDL_GetAudioStreamDevice");
+fn int get_audio_stream_format(AudioStream* stream, AudioSpec* src_spec, AudioSpec* dst_spec) @cname("SDL_GetAudioStreamFormat");
+fn float get_audio_stream_frequency_ratio(AudioStream* stream) @cname("SDL_GetAudioStreamFrequencyRatio");
+fn float get_audio_stream_gain(AudioStream* stream) @cname("SDL_GetAudioStreamGain");
+fn int* get_audio_stream_input_channel_map(AudioStream* stream, int* count) @cname("SDL_GetAudioStreamInputChannelMap");
+fn int* get_audio_stream_output_channel_map(AudioStream* stream, int* count) @cname("SDL_GetAudioStreamOutputChannelMap");
+fn PropertiesID get_audio_stream_properties(AudioStream* stream) @cname("SDL_GetAudioStreamProperties");
+fn int get_audio_stream_queued(AudioStream* stream) @cname("SDL_GetAudioStreamQueued");
+fn ZString get_current_audio_driver() @cname("SDL_GetCurrentAudioDriver");
+fn int get_num_audio_drivers() @cname("SDL_GetNumAudioDrivers");
+fn int get_silence_value_for_format(AudioFormat format) @cname("SDL_GetSilenceValueForFormat");
+fn int lock_audio_stream(AudioStream* stream) @cname("SDL_LockAudioStream");
+fn int mix_audio(ZString dst, ZString src, AudioFormat format, uint len, float volume) @cname("SDL_MixAudio");
+fn AudioDeviceID open_audio_device(AudioDeviceID devid, AudioSpec* spec) @cname("SDL_OpenAudioDevice");
+fn AudioStream* open_audio_device_stream(AudioDeviceID devid, AudioSpec* spec, AudioStreamCallback callback, void* userdata) @cname("SDL_OpenAudioDeviceStream");
+fn int pause_audio_device(AudioDeviceID dev) @cname("SDL_PauseAudioDevice");
+fn int pause_audio_stream_device(AudioStream* stream) @cname("SDL_PauseAudioStreamDevice");
+fn int put_audio_stream_data(AudioStream* stream, void* buf, int len) @cname("SDL_PutAudioStreamData");
+fn int resume_audio_device(AudioDeviceID dev) @cname("SDL_ResumeAudioDevice");
+fn int resume_audio_stream_device(AudioStream* stream) @cname("SDL_ResumeAudioStreamDevice");
+fn int set_audio_device_gain(AudioDeviceID devid, float gain) @cname("SDL_SetAudioDeviceGain");
+fn int set_audio_postmix_callback(AudioDeviceID devid, AudioPostmixCallback callback, void* userdata) @cname("SDL_SetAudioPostmixCallback");
+fn int set_audio_stream_format(AudioStream* stream, AudioSpec* src_spec, AudioSpec* dst_spec) @cname("SDL_SetAudioStreamFormat");
+fn int set_audio_stream_frequency_ratio(AudioStream* stream, float ratio) @cname("SDL_SetAudioStreamFrequencyRatio");
+fn int set_audio_stream_gain(AudioStream* stream, float gain) @cname("SDL_SetAudioStreamGain");
+fn int set_audio_stream_get_callback(AudioStream* stream, AudioStreamCallback callback, void* userdata) @cname("SDL_SetAudioStreamGetCallback");
+fn int set_audio_stream_input_channel_map(AudioStream* stream, int* chmap, int count) @cname("SDL_SetAudioStreamInputChannelMap");
+fn int set_audio_stream_output_channel_map(AudioStream* stream, int* chmap, int count) @cname("SDL_SetAudioStreamOutputChannelMap");
+fn int set_audio_stream_put_callback(AudioStream* stream, AudioStreamCallback callback, void* userdata) @cname("SDL_SetAudioStreamPutCallback");
+fn void unbind_audio_stream(AudioStream* stream) @cname("SDL_UnbindAudioStream");
+fn void unbind_audio_streams(AudioStream** streams, int num_streams) @cname("SDL_UnbindAudioStreams");
+fn int unlock_audio_stream(AudioStream* stream) @cname("SDL_UnlockAudioStream");
 
 module sdl3::audio_format;
 
@@ -141,11 +141,11 @@ const AudioFormat F32BE  =  0x9120u;
 
 module sdl3;
 
-typedef BlendFactor = uint;
-typedef BlendMode = uint;
-typedef BlendOperation = uint;
+typedef BlendFactor @constinit = uint;
+typedef BlendMode @constinit = uint;
+typedef BlendOperation @constinit = uint;
 
-fn BlendMode compose_custom_blend_mode(BlendFactor src_cf, BlendFactor dst_cf, BlendOperation color_op, BlendFactor src_af, BlendFactor dst_af, BlendOperation alpha_op) @extern("SDL_ComposeCustomBlendMode");
+fn BlendMode compose_custom_blend_mode(BlendFactor src_cf, BlendFactor dst_cf, BlendOperation color_op, BlendFactor src_af, BlendFactor dst_af, BlendOperation alpha_op) @cname("SDL_ComposeCustomBlendMode");
 
 module sdl3::blend_factor;
 
@@ -183,7 +183,7 @@ module sdl3;
 
 typedef Camera = void*;
 typedef CameraID = uint;
-typedef CameraPosition = uint;
+typedef CameraPosition @constinit = uint;
 
 struct CameraSpec
 {
@@ -195,18 +195,18 @@ struct CameraSpec
     int framerate_denominator;
 }
 
-fn Surface* acquire_camera_frame(Camera* camera, ulong* timestampNS) @extern("SDL_AcquireCameraFrame");
-fn void close_camera(Camera* camera) @extern("SDL_CloseCamera");
-fn ZString get_camera_driver(int index) @extern("SDL_GetCameraDriver");
-fn int get_camera_format(Camera* camera, CameraSpec* spec) @extern("SDL_GetCameraFormat");
-fn CameraID get_camera_id(Camera* camera) @extern("SDL_GetCameraID");
-fn ZString get_camera_name(CameraID instance_id) @extern("SDL_GetCameraName");
-fn int get_camera_permission_state(Camera* camera) @extern("SDL_GetCameraPermissionState");
-fn CameraPosition  get_camera_position(CameraID instance_id) @extern("SDL_GetCameraPosition");
-fn PropertiesID get_camera_properties(Camera* camera) @extern("SDL_GetCameraProperties");
-fn CameraID* get_cameras(int* count) @extern("SDL_GetCameras");
+fn Surface* acquire_camera_frame(Camera* camera, ulong* timestampNS) @cname("SDL_AcquireCameraFrame");
+fn void close_camera(Camera* camera) @cname("SDL_CloseCamera");
+fn ZString get_camera_driver(int index) @cname("SDL_GetCameraDriver");
+fn int get_camera_format(Camera* camera, CameraSpec* spec) @cname("SDL_GetCameraFormat");
+fn CameraID get_camera_id(Camera* camera) @cname("SDL_GetCameraID");
+fn ZString get_camera_name(CameraID instance_id) @cname("SDL_GetCameraName");
+fn int get_camera_permission_state(Camera* camera) @cname("SDL_GetCameraPermissionState");
+fn CameraPosition  get_camera_position(CameraID instance_id) @cname("SDL_GetCameraPosition");
+fn PropertiesID get_camera_properties(Camera* camera) @cname("SDL_GetCameraProperties");
+fn CameraID* get_cameras(int* count) @cname("SDL_GetCameras");
 
-fn CameraSpec** _get_camera_supported_formats(CameraID devid, int* count) @extern("SDL_GetCameraSupportedFormats") @local;
+fn CameraSpec** _get_camera_supported_formats(CameraID devid, int* count) @cname("SDL_GetCameraSupportedFormats") @local;
 
 macro CameraSpec[] get_camera_supported_formats(CameraID devid)
 {
@@ -218,10 +218,10 @@ macro CameraSpec[] get_camera_supported_formats(CameraID devid)
     return formats;
 }
 
-fn ZString get_current_camera_driver() @extern("SDL_GetCurrentCameraDriver");
-fn int get_num_camera_drivers() @extern("SDL_GetNumCameraDrivers");
-fn Camera* open_camera(CameraID instance_id, CameraSpec* spec) @extern("SDL_OpenCamera");
-fn int release_camera_frame(Camera* camera, Surface* frame) @extern("SDL_ReleaseCameraFrame");
+fn ZString get_current_camera_driver() @cname("SDL_GetCurrentCameraDriver");
+fn int get_num_camera_drivers() @cname("SDL_GetNumCameraDrivers");
+fn Camera* open_camera(CameraID instance_id, CameraSpec* spec) @cname("SDL_OpenCamera");
+fn int release_camera_frame(Camera* camera, Surface* frame) @cname("SDL_ReleaseCameraFrame");
 
 module sdl3::camera_position;
 
@@ -234,39 +234,39 @@ module sdl3;
 alias ClipboardCleanupCallback = fn void(void* userdata);
 alias ClipboardDataCallback = fn void*(void* userdata, ZString mime_type, usz* size);
 
-fn int clear_clipboard_data() @extern("SDL_ClearClipboardData");
-fn void* get_clipboard_data(ZString mime_type, usz* size) @extern("SDL_GetClipboardData");
-fn ZString get_clipboard_text() @extern("SDL_GetClipboardText");
-fn ZString get_primary_selection_text() @extern("SDL_GetPrimarySelectionText");
-fn bool has_clipboard_data(ZString mime_type) @extern("SDL_HasClipboardData");
-fn bool has_clipboard_text() @extern("SDL_HasClipboardText");
-fn bool has_primary_selection_text() @extern("SDL_HasPrimarySelectionText");
-fn int set_clipboard_data(ClipboardDataCallback callback, ClipboardCleanupCallback cleanup, void* userdata, char** mime_types, usz num_mime_types) @extern("SDL_SetClipboardData");
-fn int set_clipboard_text(ZString text) @extern("SDL_SetClipboardText");
-fn int set_primary_selection_text(ZString text) @extern("SDL_SetPrimarySelectionText");
+fn int clear_clipboard_data() @cname("SDL_ClearClipboardData");
+fn void* get_clipboard_data(ZString mime_type, usz* size) @cname("SDL_GetClipboardData");
+fn ZString get_clipboard_text() @cname("SDL_GetClipboardText");
+fn ZString get_primary_selection_text() @cname("SDL_GetPrimarySelectionText");
+fn bool has_clipboard_data(ZString mime_type) @cname("SDL_HasClipboardData");
+fn bool has_clipboard_text() @cname("SDL_HasClipboardText");
+fn bool has_primary_selection_text() @cname("SDL_HasPrimarySelectionText");
+fn int set_clipboard_data(ClipboardDataCallback callback, ClipboardCleanupCallback cleanup, void* userdata, char** mime_types, usz num_mime_types) @cname("SDL_SetClipboardData");
+fn int set_clipboard_text(ZString text) @cname("SDL_SetClipboardText");
+fn int set_primary_selection_text(ZString text) @cname("SDL_SetPrimarySelectionText");
 
 module sdl3;
 
 const uint CACHELINE_SIZE  =  128;
 
-fn int get_cpu_cache_line_size() @extern("SDL_GetCPUCacheLineSize");
-fn int get_cpu_count() @extern("SDL_GetCPUCount");
-fn usz get_simd_alignment() @extern("SDL_GetSIMDAlignment");
-fn int get_system_ram() @extern("SDL_GetSystemRAM");
-fn bool has_alti_vec() @extern("SDL_HasAltiVec");
-fn bool has_armsimd() @extern("SDL_HasARMSIMD");
-fn bool has_avx() @extern("SDL_HasAVX");
-fn bool has_avx2() @extern("SDL_HasAVX2");
-fn bool has_avx512f() @extern("SDL_HasAVX512F");
-fn bool has_lasx() @extern("SDL_HasLASX");
-fn bool has_lsx() @extern("SDL_HasLSX");
-fn bool has_mmx() @extern("SDL_HasMMX");
-fn bool has_neon() @extern("SDL_HasNEON");
-fn bool has_sse() @extern("SDL_HasSSE");
-fn bool has_sse2() @extern("SDL_HasSSE2");
-fn bool has_sse3() @extern("SDL_HasSSE3");
-fn bool has_sse41() @extern("SDL_HasSSE41");
-fn bool has_sse42() @extern("SDL_HasSSE42");
+fn int get_cpu_cache_line_size() @cname("SDL_GetCPUCacheLineSize");
+fn int get_cpu_count() @cname("SDL_GetCPUCount");
+fn usz get_simd_alignment() @cname("SDL_GetSIMDAlignment");
+fn int get_system_ram() @cname("SDL_GetSystemRAM");
+fn bool has_alti_vec() @cname("SDL_HasAltiVec");
+fn bool has_armsimd() @cname("SDL_HasARMSIMD");
+fn bool has_avx() @cname("SDL_HasAVX");
+fn bool has_avx2() @cname("SDL_HasAVX2");
+fn bool has_avx512f() @cname("SDL_HasAVX512F");
+fn bool has_lasx() @cname("SDL_HasLASX");
+fn bool has_lsx() @cname("SDL_HasLSX");
+fn bool has_mmx() @cname("SDL_HasMMX");
+fn bool has_neon() @cname("SDL_HasNEON");
+fn bool has_sse() @cname("SDL_HasSSE");
+fn bool has_sse2() @cname("SDL_HasSSE2");
+fn bool has_sse3() @cname("SDL_HasSSE3");
+fn bool has_sse41() @cname("SDL_HasSSE41");
+fn bool has_sse42() @cname("SDL_HasSSE42");
 
 module sdl3;
 
@@ -278,45 +278,45 @@ struct DialogFileFilter
     ZString pattern;
 }
 
-fn void show_open_file_dialog(DialogFileCallback callback, void* userdata, Window* window, DialogFileFilter* filters, int nfilters, ZString default_location, bool allow_many) @extern("SDL_ShowOpenFileDialog");
-fn void show_open_folder_dialog(DialogFileCallback callback, void* userdata, Window* window, ZString default_location, bool allow_many) @extern("SDL_ShowOpenFolderDialog");
-fn void show_save_file_dialog(DialogFileCallback callback, void* userdata, Window* window, DialogFileFilter* filters, int nfilters, ZString default_location) @extern("SDL_ShowSaveFileDialog");
+fn void show_open_file_dialog(DialogFileCallback callback, void* userdata, Window* window, DialogFileFilter* filters, int nfilters, ZString default_location, bool allow_many) @cname("SDL_ShowOpenFileDialog");
+fn void show_open_folder_dialog(DialogFileCallback callback, void* userdata, Window* window, ZString default_location, bool allow_many) @cname("SDL_ShowOpenFolderDialog");
+fn void show_save_file_dialog(DialogFileCallback callback, void* userdata, Window* window, DialogFileFilter* filters, int nfilters, ZString default_location) @cname("SDL_ShowSaveFileDialog");
 
 module sdl3;
 
-fn ZString get_error() @extern("SDL_GetError");
-fn int clear_error() @extern("SDL_ClearError");
-fn int out_of_memory() @extern("SDL_OutOfMemory");
-fn int set_error(ZString fmt, ...) @extern("SDL_SetError");
+fn ZString get_error() @cname("SDL_GetError");
+fn int clear_error() @cname("SDL_ClearError");
+fn int out_of_memory() @cname("SDL_OutOfMemory");
+fn int set_error(ZString fmt, ...) @cname("SDL_SetError");
 
 module sdl3;
 
-typedef EventAction = uint;
-typedef EventType = uint;
+typedef EventAction @constinit = uint;
+typedef EventType @constinit = uint;
 
 alias EventFilter = fn bool(void* userdata, Event* event);
 
 typedef Keysym = uint;
 
-fn int add_event_watch(EventFilter filter, void* userdata) @extern("SDL_AddEventWatch");
-fn void del_event_watch(EventFilter filter, void* userdata) @extern("SDL_DelEventWatch");
-fn bool event_enabled(uint type) @extern("SDL_EventEnabled");
-fn void filter_events(EventFilter filter, void* userdata) @extern("SDL_FilterEvents");
-fn void flush_event(uint type) @extern("SDL_FlushEvent");
-fn void flush_events(uint minType, uint maxType) @extern("SDL_FlushEvents");
-fn bool get_event_filter(EventFilter* filter, void** userdata) @extern("SDL_GetEventFilter");
-fn Window* get_window_from_event(Event* event) @extern("SDL_GetWindowFromEvent");
-fn bool has_event(uint type) @extern("SDL_HasEvent");
-fn bool has_events(uint minType, uint maxType) @extern("SDL_HasEvents");
-fn int peep_events(Event* events, int numevents, EventAction action, uint minType, uint maxType) @extern("SDL_PeepEvents");
-fn bool poll_event(Event* event) @extern("SDL_PollEvent");
-fn void pump_events() @extern("SDL_PumpEvents");
-fn int push_event(Event* event) @extern("SDL_PushEvent");
-fn uint register_events(int numevents) @extern("SDL_RegisterEvents");
-fn void set_event_enabled(uint type, bool enabled) @extern("SDL_SetEventEnabled");
-fn void set_event_filter(EventFilter filter, void* userdata) @extern("SDL_SetEventFilter");
-fn bool wait_event(Event* event) @extern("SDL_WaitEvent");
-fn bool wait_event_timeout(Event* event, int timeoutMS) @extern("SDL_WaitEventTimeout");
+fn int add_event_watch(EventFilter filter, void* userdata) @cname("SDL_AddEventWatch");
+fn void del_event_watch(EventFilter filter, void* userdata) @cname("SDL_DelEventWatch");
+fn bool event_enabled(uint type) @cname("SDL_EventEnabled");
+fn void filter_events(EventFilter filter, void* userdata) @cname("SDL_FilterEvents");
+fn void flush_event(uint type) @cname("SDL_FlushEvent");
+fn void flush_events(uint minType, uint maxType) @cname("SDL_FlushEvents");
+fn bool get_event_filter(EventFilter* filter, void** userdata) @cname("SDL_GetEventFilter");
+fn Window* get_window_from_event(Event* event) @cname("SDL_GetWindowFromEvent");
+fn bool has_event(uint type) @cname("SDL_HasEvent");
+fn bool has_events(uint minType, uint maxType) @cname("SDL_HasEvents");
+fn int peep_events(Event* events, int numevents, EventAction action, uint minType, uint maxType) @cname("SDL_PeepEvents");
+fn bool poll_event(Event* event) @cname("SDL_PollEvent");
+fn void pump_events() @cname("SDL_PumpEvents");
+fn int push_event(Event* event) @cname("SDL_PushEvent");
+fn uint register_events(int numevents) @cname("SDL_RegisterEvents");
+fn void set_event_enabled(uint type, bool enabled) @cname("SDL_SetEventEnabled");
+fn void set_event_filter(EventFilter filter, void* userdata) @cname("SDL_SetEventFilter");
+fn bool wait_event(Event* event) @cname("SDL_WaitEvent");
+fn bool wait_event_timeout(Event* event, int timeoutMS) @cname("SDL_WaitEventTimeout");
 
 struct AudioDeviceEvent
 {
@@ -890,9 +890,9 @@ const EventType ENUM_PADDING                  =  0x7fffffff;
 
 module sdl3;
 
-typedef Folder = uint;
-typedef GlobFlags = uint;
-typedef PathType = uint;
+typedef Folder @constinit = uint;
+typedef GlobFlags @constinit = uint;
+typedef PathType @constinit = uint;
 
 alias EnumerateDirectoryCallback = fn int(void* userdata, ZString dirname, ZString fname);
 
@@ -905,7 +905,7 @@ struct PathInfo
     Time access_time;
 }
 
-fn char** _glob_directory(ZString path, ZString pattern, GlobFlags flags, int* count) @extern("SDL_GlobDirectory") @local;
+fn char** _glob_directory(ZString path, ZString pattern, GlobFlags flags, int* count) @cname("SDL_GlobDirectory") @local;
 
 macro ZString[] glob_directory(ZString path, ZString pattern = null, GlobFlags flags = glob_flags::CASEINSENSITIVE)
 {
@@ -917,15 +917,15 @@ macro ZString[] glob_directory(ZString path, ZString pattern = null, GlobFlags f
     return files;
 }
 
-fn int copy_file(ZString oldpath, ZString newpath) @extern("SDL_CopyFile");
-fn int create_directory(ZString path) @extern("SDL_CreateDirectory");
-fn int enumerate_directory(ZString path, EnumerateDirectoryCallback callback, void* userdata) @extern("SDL_EnumerateDirectory");
-fn ZString get_base_path() @extern("SDL_GetBasePath");
-fn int get_path_info(ZString path, PathInfo* info) @extern("SDL_GetPathInfo");
-fn ZString get_pref_path(ZString org, ZString app) @extern("SDL_GetPrefPath");
-fn ZString get_user_folder(Folder folder) @extern("SDL_GetUserFolder");
-fn int remove_path(ZString path) @extern("SDL_RemovePath");
-fn int rename_path(ZString oldpath, ZString newpath) @extern("SDL_RenamePath");
+fn int copy_file(ZString oldpath, ZString newpath) @cname("SDL_CopyFile");
+fn int create_directory(ZString path) @cname("SDL_CreateDirectory");
+fn int enumerate_directory(ZString path, EnumerateDirectoryCallback callback, void* userdata) @cname("SDL_EnumerateDirectory");
+fn ZString get_base_path() @cname("SDL_GetBasePath");
+fn int get_path_info(ZString path, PathInfo* info) @cname("SDL_GetPathInfo");
+fn ZString get_pref_path(ZString org, ZString app) @cname("SDL_GetPrefPath");
+fn ZString get_user_folder(Folder folder) @cname("SDL_GetUserFolder");
+fn int remove_path(ZString path) @cname("SDL_RemovePath");
+fn int rename_path(ZString oldpath, ZString newpath) @cname("SDL_RenamePath");
 
 module sdl3::folder;
 
@@ -957,11 +957,11 @@ const PathType OTHER      =  3;
 module sdl3;
 
 typedef Gamepad = void*;
-typedef GamepadAxis = int;
-typedef GamepadBindingType = uint;
-typedef GamepadButton = int;
-typedef GamepadButtonLabel = uint;
-typedef GamepadType = uint;
+typedef GamepadAxis @constinit = int;
+typedef GamepadBindingType @constinit = uint;
+typedef GamepadButton @constinit = int;
+typedef GamepadButtonLabel @constinit = uint;
+typedef GamepadType @constinit = uint;
 
 
 struct GamepadBinding
@@ -1001,22 +1001,22 @@ struct GamepadBinding
     }
 }
 
-fn int add_gamepad_mapping(ZString mapping) @extern("SDL_AddGamepadMapping");
-fn int add_gamepad_mappings_from_file(ZString file) @extern("SDL_AddGamepadMappingsFromFile");
-fn int add_gamepad_mappings_from_io(IOStream* src, bool closeio) @extern("SDL_AddGamepadMappingsFromIO");
-fn void close_gamepad(Gamepad* gamepad) @extern("SDL_CloseGamepad");
-fn bool gamepad_connected(Gamepad* gamepad) @extern("SDL_GamepadConnected");
-fn bool gamepad_events_enabled() @extern("SDL_GamepadEventsEnabled");
-fn bool gamepad_has_axis(Gamepad* gamepad, GamepadAxis axis) @extern("SDL_GamepadHasAxis");
-fn bool gamepad_has_button(Gamepad* gamepad, GamepadButton button) @extern("SDL_GamepadHasButton");
-fn bool gamepad_has_sensor(Gamepad* gamepad, SensorType type) @extern("SDL_GamepadHasSensor");
-fn bool gamepad_sensor_enabled(Gamepad* gamepad, SensorType type) @extern("SDL_GamepadSensorEnabled");
-fn ZString get_gamepad_apple_sf_symbols_name_for_axis(Gamepad* gamepad, GamepadAxis axis) @extern("SDL_GetGamepadAppleSFSymbolsNameForAxis");
-fn ZString get_gamepad_apple_sf_symbols_name_for_button(Gamepad* gamepad, GamepadButton button) @extern("SDL_GetGamepadAppleSFSymbolsNameForButton");
-fn short get_gamepad_axis(Gamepad* gamepad, GamepadAxis axis) @extern("SDL_GetGamepadAxis");
-fn GamepadAxis get_gamepad_axis_from_string(ZString str) @extern("SDL_GetGamepadAxisFromString");
+fn int add_gamepad_mapping(ZString mapping) @cname("SDL_AddGamepadMapping");
+fn int add_gamepad_mappings_from_file(ZString file) @cname("SDL_AddGamepadMappingsFromFile");
+fn int add_gamepad_mappings_from_io(IOStream* src, bool closeio) @cname("SDL_AddGamepadMappingsFromIO");
+fn void close_gamepad(Gamepad* gamepad) @cname("SDL_CloseGamepad");
+fn bool gamepad_connected(Gamepad* gamepad) @cname("SDL_GamepadConnected");
+fn bool gamepad_events_enabled() @cname("SDL_GamepadEventsEnabled");
+fn bool gamepad_has_axis(Gamepad* gamepad, GamepadAxis axis) @cname("SDL_GamepadHasAxis");
+fn bool gamepad_has_button(Gamepad* gamepad, GamepadButton button) @cname("SDL_GamepadHasButton");
+fn bool gamepad_has_sensor(Gamepad* gamepad, SensorType type) @cname("SDL_GamepadHasSensor");
+fn bool gamepad_sensor_enabled(Gamepad* gamepad, SensorType type) @cname("SDL_GamepadSensorEnabled");
+fn ZString get_gamepad_apple_sf_symbols_name_for_axis(Gamepad* gamepad, GamepadAxis axis) @cname("SDL_GetGamepadAppleSFSymbolsNameForAxis");
+fn ZString get_gamepad_apple_sf_symbols_name_for_button(Gamepad* gamepad, GamepadButton button) @cname("SDL_GetGamepadAppleSFSymbolsNameForButton");
+fn short get_gamepad_axis(Gamepad* gamepad, GamepadAxis axis) @cname("SDL_GetGamepadAxis");
+fn GamepadAxis get_gamepad_axis_from_string(ZString str) @cname("SDL_GetGamepadAxisFromString");
 
-fn GamepadBinding** _get_gamepad_bindings(Gamepad* gamepad, int* count) @extern("SDL_GetGamepadBindings") @local;
+fn GamepadBinding** _get_gamepad_bindings(Gamepad* gamepad, int* count) @cname("SDL_GetGamepadBindings") @local;
 
 macro GamepadBinding[] get_gamepad_bindings(Gamepad* gamepad)
 {
@@ -1028,22 +1028,22 @@ macro GamepadBinding[] get_gamepad_bindings(Gamepad* gamepad)
     return bindings;
 }
 
-fn char get_gamepad_button(Gamepad* gamepad, GamepadButton button) @extern("SDL_GetGamepadButton");
-fn GamepadButton get_gamepad_button_from_string(ZString str) @extern("SDL_GetGamepadButtonFromString");
-fn GamepadButtonLabel get_gamepad_button_label(Gamepad* gamepad, GamepadButton button) @extern("SDL_GetGamepadButtonLabel");
-fn GamepadButtonLabel get_gamepad_button_label_for_type(GamepadType type, GamepadButton button) @extern("SDL_GetGamepadButtonLabelForType");
-fn JoystickConnectionState get_gamepad_connection_state(Gamepad* gamepad) @extern("SDL_GetGamepadConnectionState");
-fn ushort get_gamepad_firmware_version(Gamepad* gamepad) @extern("SDL_GetGamepadFirmwareVersion");
-fn Gamepad* get_gamepad_from_id(JoystickID instance_id) @extern("SDL_GetGamepadFromID");
-fn Gamepad* get_gamepad_from_player_index(int player_index) @extern("SDL_GetGamepadFromPlayerIndex");
-fn Guid get_gamepad_guid_for_id(JoystickID instance_id) @extern("SDL_GetGamepadGUIDForID");
-fn JoystickID get_gamepad_id(Gamepad* gamepad) @extern("SDL_GetGamepadID");
-fn Joystick* get_gamepad_joystick(Gamepad* gamepad) @extern("SDL_GetGamepadJoystick");
-fn ZString get_gamepad_mapping(Gamepad* gamepad) @extern("SDL_GetGamepadMapping");
-fn ZString get_gamepad_mapping_for_guid(Guid guid) @extern("SDL_GetGamepadMappingForGUID");
-fn ZString get_gamepad_mapping_for_id(JoystickID instance_id) @extern("SDL_GetGamepadMappingForID");
+fn char get_gamepad_button(Gamepad* gamepad, GamepadButton button) @cname("SDL_GetGamepadButton");
+fn GamepadButton get_gamepad_button_from_string(ZString str) @cname("SDL_GetGamepadButtonFromString");
+fn GamepadButtonLabel get_gamepad_button_label(Gamepad* gamepad, GamepadButton button) @cname("SDL_GetGamepadButtonLabel");
+fn GamepadButtonLabel get_gamepad_button_label_for_type(GamepadType type, GamepadButton button) @cname("SDL_GetGamepadButtonLabelForType");
+fn JoystickConnectionState get_gamepad_connection_state(Gamepad* gamepad) @cname("SDL_GetGamepadConnectionState");
+fn ushort get_gamepad_firmware_version(Gamepad* gamepad) @cname("SDL_GetGamepadFirmwareVersion");
+fn Gamepad* get_gamepad_from_id(JoystickID instance_id) @cname("SDL_GetGamepadFromID");
+fn Gamepad* get_gamepad_from_player_index(int player_index) @cname("SDL_GetGamepadFromPlayerIndex");
+fn Guid get_gamepad_guid_for_id(JoystickID instance_id) @cname("SDL_GetGamepadGUIDForID");
+fn JoystickID get_gamepad_id(Gamepad* gamepad) @cname("SDL_GetGamepadID");
+fn Joystick* get_gamepad_joystick(Gamepad* gamepad) @cname("SDL_GetGamepadJoystick");
+fn ZString get_gamepad_mapping(Gamepad* gamepad) @cname("SDL_GetGamepadMapping");
+fn ZString get_gamepad_mapping_for_guid(Guid guid) @cname("SDL_GetGamepadMappingForGUID");
+fn ZString get_gamepad_mapping_for_id(JoystickID instance_id) @cname("SDL_GetGamepadMappingForID");
 
-fn char** _get_gamepad_mappings(int* count) @extern("SDL_GetGamepadMappings") @local;
+fn char** _get_gamepad_mappings(int* count) @cname("SDL_GetGamepadMappings") @local;
 
 macro ZString[] get_gamepad_mappings()
 {
@@ -1055,49 +1055,49 @@ macro ZString[] get_gamepad_mappings()
     return mappings;
 }
 
-fn ZString get_gamepad_name(Gamepad* gamepad) @extern("SDL_GetGamepadName");
-fn ZString get_gamepad_name_for_id(JoystickID instance_id) @extern("SDL_GetGamepadNameForID");
-fn ZString get_gamepad_path(Gamepad* gamepad) @extern("SDL_GetGamepadPath");
-fn ZString get_gamepad_path_for_id(JoystickID instance_id) @extern("SDL_GetGamepadPathForID");
-fn int get_gamepad_player_index(Gamepad* gamepad) @extern("SDL_GetGamepadPlayerIndex");
-fn int get_gamepad_player_index_for_id(JoystickID instance_id) @extern("SDL_GetGamepadPlayerIndexForID");
-fn PowerState get_gamepad_power_info(Gamepad* gamepad, int* percent) @extern("SDL_GetGamepadPowerInfo");
-fn ushort get_gamepad_product(Gamepad* gamepad) @extern("SDL_GetGamepadProduct");
-fn ushort get_gamepad_product_for_id(JoystickID instance_id) @extern("SDL_GetGamepadProductForID");
-fn ushort get_gamepad_product_version(Gamepad* gamepad) @extern("SDL_GetGamepadProductVersion");
-fn ushort get_gamepad_product_version_for_id(JoystickID instance_id) @extern("SDL_GetGamepadProductVersionForID");
-fn PropertiesID get_gamepad_properties(Gamepad* gamepad) @extern("SDL_GetGamepadProperties");
-fn JoystickID* get_gamepads(int* count) @extern("SDL_GetGamepads");
-fn int get_gamepad_sensor_data(Gamepad* gamepad, SensorType type, float* data, int num_values) @extern("SDL_GetGamepadSensorData");
-fn float get_gamepad_sensor_data_rate(Gamepad* gamepad, SensorType type) @extern("SDL_GetGamepadSensorDataRate");
-fn ZString  get_gamepad_serial(Gamepad* gamepad) @extern("SDL_GetGamepadSerial");
-fn ushort get_gamepad_steam_handle(Gamepad* gamepad) @extern("SDL_GetGamepadSteamHandle");
-fn ZString get_gamepad_string_for_axis(GamepadAxis axis) @extern("SDL_GetGamepadStringForAxis");
-fn ZString get_gamepad_string_for_button(GamepadButton button) @extern("SDL_GetGamepadStringForButton");
-fn ZString get_gamepad_string_for_type(GamepadType type) @extern("SDL_GetGamepadStringForType");
-fn int get_gamepad_touchpad_finger(Gamepad* gamepad, int touchpad, int finger, ZString state, float* x, float* y, float* pressure) @extern("SDL_GetGamepadTouchpadFinger");
-fn GamepadType get_gamepad_type(Gamepad* gamepad) @extern("SDL_GetGamepadType");
-fn GamepadType get_gamepad_type_for_id(JoystickID instance_id) @extern("SDL_GetGamepadTypeForID");
-fn GamepadType get_gamepad_type_from_string(ZString str) @extern("SDL_GetGamepadTypeFromString");
-fn ushort get_gamepad_vendor(Gamepad* gamepad) @extern("SDL_GetGamepadVendor");
-fn ushort get_gamepad_vendor_for_id(JoystickID instance_id) @extern("SDL_GetGamepadVendorForID");
-fn int get_num_gamepad_touchpad_fingers(Gamepad* gamepad, int touchpad) @extern("SDL_GetNumGamepadTouchpadFingers");
-fn int get_num_gamepad_touchpads(Gamepad* gamepad) @extern("SDL_GetNumGamepadTouchpads");
-fn GamepadType get_real_gamepad_type(Gamepad* gamepad) @extern("SDL_GetRealGamepadType");
-fn GamepadType get_real_gamepad_type_for_id(JoystickID instance_id) @extern("SDL_GetRealGamepadTypeForID");
-fn bool has_gamepad() @extern("SDL_HasGamepad");
-fn bool is_gamepad(JoystickID instance_id) @extern("SDL_IsGamepad");
-fn Gamepad* open_gamepad(JoystickID instance_id) @extern("SDL_OpenGamepad");
-fn int reload_gamepad_mappings() @extern("SDL_ReloadGamepadMappings");
-fn int rumble_gamepad(Gamepad* gamepad, ushort low_frequency_rumble, ushort high_frequency_rumble, uint duration_ms) @extern("SDL_RumbleGamepad");
-fn int rumble_gamepad_triggers(Gamepad* gamepad, ushort left_rumble, ushort right_rumble, uint duration_ms) @extern("SDL_RumbleGamepadTriggers");
-fn int send_gamepad_effect(Gamepad* gamepad, void* data, int size) @extern("SDL_SendGamepadEffect");
-fn void set_gamepad_events_enabled(bool enabled) @extern("SDL_SetGamepadEventsEnabled");
-fn int set_gamepad_led(Gamepad* gamepad, char red, char green, char blue) @extern("SDL_SetGamepadLED");
-fn int set_gamepad_mapping(JoystickID instance_id, ZString mapping) @extern("SDL_SetGamepadMapping");
-fn int set_gamepad_player_index(Gamepad* gamepad, int player_index) @extern("SDL_SetGamepadPlayerIndex");
-fn int set_gamepad_sensor_enabled(Gamepad* gamepad, SensorType type, bool enabled) @extern("SDL_SetGamepadSensorEnabled");
-fn void update_gamepads() @extern("SDL_UpdateGamepads");
+fn ZString get_gamepad_name(Gamepad* gamepad) @cname("SDL_GetGamepadName");
+fn ZString get_gamepad_name_for_id(JoystickID instance_id) @cname("SDL_GetGamepadNameForID");
+fn ZString get_gamepad_path(Gamepad* gamepad) @cname("SDL_GetGamepadPath");
+fn ZString get_gamepad_path_for_id(JoystickID instance_id) @cname("SDL_GetGamepadPathForID");
+fn int get_gamepad_player_index(Gamepad* gamepad) @cname("SDL_GetGamepadPlayerIndex");
+fn int get_gamepad_player_index_for_id(JoystickID instance_id) @cname("SDL_GetGamepadPlayerIndexForID");
+fn PowerState get_gamepad_power_info(Gamepad* gamepad, int* percent) @cname("SDL_GetGamepadPowerInfo");
+fn ushort get_gamepad_product(Gamepad* gamepad) @cname("SDL_GetGamepadProduct");
+fn ushort get_gamepad_product_for_id(JoystickID instance_id) @cname("SDL_GetGamepadProductForID");
+fn ushort get_gamepad_product_version(Gamepad* gamepad) @cname("SDL_GetGamepadProductVersion");
+fn ushort get_gamepad_product_version_for_id(JoystickID instance_id) @cname("SDL_GetGamepadProductVersionForID");
+fn PropertiesID get_gamepad_properties(Gamepad* gamepad) @cname("SDL_GetGamepadProperties");
+fn JoystickID* get_gamepads(int* count) @cname("SDL_GetGamepads");
+fn int get_gamepad_sensor_data(Gamepad* gamepad, SensorType type, float* data, int num_values) @cname("SDL_GetGamepadSensorData");
+fn float get_gamepad_sensor_data_rate(Gamepad* gamepad, SensorType type) @cname("SDL_GetGamepadSensorDataRate");
+fn ZString  get_gamepad_serial(Gamepad* gamepad) @cname("SDL_GetGamepadSerial");
+fn ushort get_gamepad_steam_handle(Gamepad* gamepad) @cname("SDL_GetGamepadSteamHandle");
+fn ZString get_gamepad_string_for_axis(GamepadAxis axis) @cname("SDL_GetGamepadStringForAxis");
+fn ZString get_gamepad_string_for_button(GamepadButton button) @cname("SDL_GetGamepadStringForButton");
+fn ZString get_gamepad_string_for_type(GamepadType type) @cname("SDL_GetGamepadStringForType");
+fn int get_gamepad_touchpad_finger(Gamepad* gamepad, int touchpad, int finger, ZString state, float* x, float* y, float* pressure) @cname("SDL_GetGamepadTouchpadFinger");
+fn GamepadType get_gamepad_type(Gamepad* gamepad) @cname("SDL_GetGamepadType");
+fn GamepadType get_gamepad_type_for_id(JoystickID instance_id) @cname("SDL_GetGamepadTypeForID");
+fn GamepadType get_gamepad_type_from_string(ZString str) @cname("SDL_GetGamepadTypeFromString");
+fn ushort get_gamepad_vendor(Gamepad* gamepad) @cname("SDL_GetGamepadVendor");
+fn ushort get_gamepad_vendor_for_id(JoystickID instance_id) @cname("SDL_GetGamepadVendorForID");
+fn int get_num_gamepad_touchpad_fingers(Gamepad* gamepad, int touchpad) @cname("SDL_GetNumGamepadTouchpadFingers");
+fn int get_num_gamepad_touchpads(Gamepad* gamepad) @cname("SDL_GetNumGamepadTouchpads");
+fn GamepadType get_real_gamepad_type(Gamepad* gamepad) @cname("SDL_GetRealGamepadType");
+fn GamepadType get_real_gamepad_type_for_id(JoystickID instance_id) @cname("SDL_GetRealGamepadTypeForID");
+fn bool has_gamepad() @cname("SDL_HasGamepad");
+fn bool is_gamepad(JoystickID instance_id) @cname("SDL_IsGamepad");
+fn Gamepad* open_gamepad(JoystickID instance_id) @cname("SDL_OpenGamepad");
+fn int reload_gamepad_mappings() @cname("SDL_ReloadGamepadMappings");
+fn int rumble_gamepad(Gamepad* gamepad, ushort low_frequency_rumble, ushort high_frequency_rumble, uint duration_ms) @cname("SDL_RumbleGamepad");
+fn int rumble_gamepad_triggers(Gamepad* gamepad, ushort left_rumble, ushort right_rumble, uint duration_ms) @cname("SDL_RumbleGamepadTriggers");
+fn int send_gamepad_effect(Gamepad* gamepad, void* data, int size) @cname("SDL_SendGamepadEffect");
+fn void set_gamepad_events_enabled(bool enabled) @cname("SDL_SetGamepadEventsEnabled");
+fn int set_gamepad_led(Gamepad* gamepad, char red, char green, char blue) @cname("SDL_SetGamepadLED");
+fn int set_gamepad_mapping(JoystickID instance_id, ZString mapping) @cname("SDL_SetGamepadMapping");
+fn int set_gamepad_player_index(Gamepad* gamepad, int player_index) @cname("SDL_SetGamepadPlayerIndex");
+fn int set_gamepad_sensor_enabled(Gamepad* gamepad, SensorType type, bool enabled) @cname("SDL_SetGamepadSensorEnabled");
+fn void update_gamepads() @cname("SDL_UpdateGamepads");
 
 module sdl3::gamepad_axis;
 
@@ -1178,8 +1178,8 @@ module sdl3;
 
 typedef Guid = void*;
 
-fn void guid_to_string(Guid* guid, ZString pszGUID, int cbGUID) @extern("SDL_GUIDToString");
-fn Guid* string_to_guid(ZString pchGUID) @extern("SDL_StringToGUID");
+fn void guid_to_string(Guid* guid, ZString pszGUID, int cbGUID) @cname("SDL_GUIDToString");
+fn Guid* string_to_guid(ZString pchGUID) @cname("SDL_StringToGUID");
 
 module sdl3;
 
@@ -1343,42 +1343,42 @@ struct HapticRamp
     ushort fade_level;
 }
 
-fn void close_haptic(Haptic* haptic) @extern("SDL_CloseHaptic");
-fn int create_haptic_effect(Haptic* haptic, HapticEffect* effect) @extern("SDL_CreateHapticEffect");
-fn void destroy_haptic_effect(Haptic* haptic, int effect) @extern("SDL_DestroyHapticEffect");
-fn int get_haptic_effect_status(Haptic* haptic, int effect) @extern("SDL_GetHapticEffectStatus");
-fn uint get_haptic_features(Haptic* haptic) @extern("SDL_GetHapticFeatures");
-fn Haptic* get_haptic_from_id(HapticID instance_id) @extern("SDL_GetHapticFromID");
-fn HapticID get_haptic_id(Haptic* haptic) @extern("SDL_GetHapticID");
-fn ZString get_haptic_name(Haptic* haptic) @extern("SDL_GetHapticName");
-fn ZString get_haptic_name_for_id(HapticID instance_id) @extern("SDL_GetHapticNameForID");
-fn HapticID* get_haptics(int* count) @extern("SDL_GetHaptics");
-fn int get_max_haptic_effects(Haptic* haptic) @extern("SDL_GetMaxHapticEffects");
-fn int get_max_haptic_effects_playing(Haptic* haptic) @extern("SDL_GetMaxHapticEffectsPlaying");
-fn int get_num_haptic_axes(Haptic* haptic) @extern("SDL_GetNumHapticAxes");
-fn bool haptic_effect_supported(Haptic* haptic, HapticEffect* effect) @extern("SDL_HapticEffectSupported");
-fn bool haptic_rumble_supported(Haptic* haptic) @extern("SDL_HapticRumbleSupported");
-fn int init_haptic_rumble(Haptic* haptic) @extern("SDL_InitHapticRumble");
-fn bool is_joystick_haptic(Joystick* joystick) @extern("SDL_IsJoystickHaptic");
-fn bool is_mouse_haptic() @extern("SDL_IsMouseHaptic");
-fn Haptic* open_haptic(HapticID instance_id) @extern("SDL_OpenHaptic");
-fn Haptic* open_haptic_from_joystick(Joystick* joystick) @extern("SDL_OpenHapticFromJoystick");
-fn Haptic* open_haptic_from_mouse() @extern("SDL_OpenHapticFromMouse");
-fn int pause_haptic(Haptic* haptic) @extern("SDL_PauseHaptic");
-fn int play_haptic_rumble(Haptic* haptic, float strength, uint length) @extern("SDL_PlayHapticRumble");
-fn int resume_haptic(Haptic* haptic) @extern("SDL_ResumeHaptic");
-fn int run_haptic_effect(Haptic* haptic, int effect, uint iterations) @extern("SDL_RunHapticEffect");
-fn int set_haptic_autocenter(Haptic* haptic, int autocenter) @extern("SDL_SetHapticAutocenter");
-fn int set_haptic_gain(Haptic* haptic, int gain) @extern("SDL_SetHapticGain");
-fn int stop_haptic_effect(Haptic* haptic, int effect) @extern("SDL_StopHapticEffect");
-fn int stop_haptic_effects(Haptic* haptic) @extern("SDL_StopHapticEffects");
-fn int stop_haptic_rumble(Haptic* haptic) @extern("SDL_StopHapticRumble");
-fn int update_haptic_effect(Haptic* haptic, int effect, HapticEffect* data) @extern("SDL_UpdateHapticEffect");
+fn void close_haptic(Haptic* haptic) @cname("SDL_CloseHaptic");
+fn int create_haptic_effect(Haptic* haptic, HapticEffect* effect) @cname("SDL_CreateHapticEffect");
+fn void destroy_haptic_effect(Haptic* haptic, int effect) @cname("SDL_DestroyHapticEffect");
+fn int get_haptic_effect_status(Haptic* haptic, int effect) @cname("SDL_GetHapticEffectStatus");
+fn uint get_haptic_features(Haptic* haptic) @cname("SDL_GetHapticFeatures");
+fn Haptic* get_haptic_from_id(HapticID instance_id) @cname("SDL_GetHapticFromID");
+fn HapticID get_haptic_id(Haptic* haptic) @cname("SDL_GetHapticID");
+fn ZString get_haptic_name(Haptic* haptic) @cname("SDL_GetHapticName");
+fn ZString get_haptic_name_for_id(HapticID instance_id) @cname("SDL_GetHapticNameForID");
+fn HapticID* get_haptics(int* count) @cname("SDL_GetHaptics");
+fn int get_max_haptic_effects(Haptic* haptic) @cname("SDL_GetMaxHapticEffects");
+fn int get_max_haptic_effects_playing(Haptic* haptic) @cname("SDL_GetMaxHapticEffectsPlaying");
+fn int get_num_haptic_axes(Haptic* haptic) @cname("SDL_GetNumHapticAxes");
+fn bool haptic_effect_supported(Haptic* haptic, HapticEffect* effect) @cname("SDL_HapticEffectSupported");
+fn bool haptic_rumble_supported(Haptic* haptic) @cname("SDL_HapticRumbleSupported");
+fn int init_haptic_rumble(Haptic* haptic) @cname("SDL_InitHapticRumble");
+fn bool is_joystick_haptic(Joystick* joystick) @cname("SDL_IsJoystickHaptic");
+fn bool is_mouse_haptic() @cname("SDL_IsMouseHaptic");
+fn Haptic* open_haptic(HapticID instance_id) @cname("SDL_OpenHaptic");
+fn Haptic* open_haptic_from_joystick(Joystick* joystick) @cname("SDL_OpenHapticFromJoystick");
+fn Haptic* open_haptic_from_mouse() @cname("SDL_OpenHapticFromMouse");
+fn int pause_haptic(Haptic* haptic) @cname("SDL_PauseHaptic");
+fn int play_haptic_rumble(Haptic* haptic, float strength, uint length) @cname("SDL_PlayHapticRumble");
+fn int resume_haptic(Haptic* haptic) @cname("SDL_ResumeHaptic");
+fn int run_haptic_effect(Haptic* haptic, int effect, uint iterations) @cname("SDL_RunHapticEffect");
+fn int set_haptic_autocenter(Haptic* haptic, int autocenter) @cname("SDL_SetHapticAutocenter");
+fn int set_haptic_gain(Haptic* haptic, int gain) @cname("SDL_SetHapticGain");
+fn int stop_haptic_effect(Haptic* haptic, int effect) @cname("SDL_StopHapticEffect");
+fn int stop_haptic_effects(Haptic* haptic) @cname("SDL_StopHapticEffects");
+fn int stop_haptic_rumble(Haptic* haptic) @cname("SDL_StopHapticRumble");
+fn int update_haptic_effect(Haptic* haptic, int effect, HapticEffect* data) @cname("SDL_UpdateHapticEffect");
 
 module sdl3;
 
 typedef HIDevice = void*;
-typedef HIDBusType = uint;
+typedef HIDBusType @constinit = uint;
 
 struct HIDeviceInfo
 {
@@ -1400,28 +1400,28 @@ struct HIDeviceInfo
     HIDeviceInfo* next;
 }
 
-fn void hid_ble_scan(bool active) @extern("SDL_hid_ble_scan");
-fn void hid_close(HIDevice* dev) @extern("SDL_hid_close");
-fn uint hid_device_change_count() @extern("SDL_hid_device_change_count");
-fn HIDeviceInfo* hid_enumerate(ushort vendor_id, ushort product_id) @extern("SDL_hid_enumerate");
-fn int hid_exit() @extern("SDL_hid_exit");
-fn void hid_free_enumeration(HIDeviceInfo* devs) @extern("SDL_hid_free_enumeration");
-fn HIDeviceInfo* hid_get_device_info(HIDevice* dev) @extern("SDL_hid_get_device_info");
-fn int hid_get_feature_report(HIDevice* dev, ZString data, usz length) @extern("SDL_hid_get_feature_report");
-fn int hid_get_indexed_string(HIDevice* dev, int string_index, ZString string, usz maxlen) @extern("SDL_hid_get_indexed_string");
-fn int hid_get_input_report(HIDevice* dev, ZString data, usz length) @extern("SDL_hid_get_input_report");
-fn int hid_get_manufacturer_string(HIDevice* dev, ZString string, usz maxlen) @extern("SDL_hid_get_manufacturer_string");
-fn int hid_get_product_string(HIDevice* dev, ZString string, usz maxlen) @extern("SDL_hid_get_product_string");
-fn int hid_get_report_descriptor(HIDevice* dev, ZString buf, usz buf_size) @extern("SDL_hid_get_report_descriptor");
-fn int hid_get_serial_number_string(HIDevice* dev, ZString string, usz maxlen) @extern("SDL_hid_get_serial_number_string");
-fn int hid_init() @extern("SDL_hid_init");
-fn HIDevice* hid_open(ushort vendor_id, ushort product_id, ZString serial_number) @extern("SDL_hid_open");
-fn HIDevice* hid_open_path(char) @extern("SDL_hid_open_path");
-fn int hid_read(HIDevice* dev, ZString data, usz length) @extern("SDL_hid_read");
-fn int hid_read_timeout(HIDevice* dev, ZString data, usz length, int milliseconds) @extern("SDL_hid_read_timeout");
-fn int hid_send_feature_report(HIDevice, ZString data, usz length) @extern("SDL_hid_send_feature_report");
-fn int hid_set_nonblocking(HIDevice* dev, int nonblock) @extern("SDL_hid_set_nonblocking");
-fn int hid_write(HIDevice* dev, ZString data, usz length) @extern("SDL_hid_write");
+fn void hid_ble_scan(bool active) @cname("SDL_hid_ble_scan");
+fn void hid_close(HIDevice* dev) @cname("SDL_hid_close");
+fn uint hid_device_change_count() @cname("SDL_hid_device_change_count");
+fn HIDeviceInfo* hid_enumerate(ushort vendor_id, ushort product_id) @cname("SDL_hid_enumerate");
+fn int hid_exit() @cname("SDL_hid_exit");
+fn void hid_free_enumeration(HIDeviceInfo* devs) @cname("SDL_hid_free_enumeration");
+fn HIDeviceInfo* hid_get_device_info(HIDevice* dev) @cname("SDL_hid_get_device_info");
+fn int hid_get_feature_report(HIDevice* dev, ZString data, usz length) @cname("SDL_hid_get_feature_report");
+fn int hid_get_indexed_string(HIDevice* dev, int string_index, ZString string, usz maxlen) @cname("SDL_hid_get_indexed_string");
+fn int hid_get_input_report(HIDevice* dev, ZString data, usz length) @cname("SDL_hid_get_input_report");
+fn int hid_get_manufacturer_string(HIDevice* dev, ZString string, usz maxlen) @cname("SDL_hid_get_manufacturer_string");
+fn int hid_get_product_string(HIDevice* dev, ZString string, usz maxlen) @cname("SDL_hid_get_product_string");
+fn int hid_get_report_descriptor(HIDevice* dev, ZString buf, usz buf_size) @cname("SDL_hid_get_report_descriptor");
+fn int hid_get_serial_number_string(HIDevice* dev, ZString string, usz maxlen) @cname("SDL_hid_get_serial_number_string");
+fn int hid_init() @cname("SDL_hid_init");
+fn HIDevice* hid_open(ushort vendor_id, ushort product_id, ZString serial_number) @cname("SDL_hid_open");
+fn HIDevice* hid_open_path(char) @cname("SDL_hid_open_path");
+fn int hid_read(HIDevice* dev, ZString data, usz length) @cname("SDL_hid_read");
+fn int hid_read_timeout(HIDevice* dev, ZString data, usz length, int milliseconds) @cname("SDL_hid_read_timeout");
+fn int hid_send_feature_report(HIDevice, ZString data, usz length) @cname("SDL_hid_send_feature_report");
+fn int hid_set_nonblocking(HIDevice* dev, int nonblock) @cname("SDL_hid_set_nonblocking");
+fn int hid_write(HIDevice* dev, ZString data, usz length) @cname("SDL_hid_write");
 
 module sdl3::hid_bus_type;
 
@@ -1433,20 +1433,20 @@ const HIDBusType SPI        =  0x04;
 
 module sdl3;
 
-typedef Hint = inline char*;
-typedef HintPriority = int;
+typedef Hint @constinit = inline char*;
+typedef HintPriority @constinit = int;
 
 
 alias HintCallback = fn void(void* userdata, ZString name, ZString oldValue, ZString newValue);
 
-fn int add_hint_callback(ZString name, HintCallback callback, void* userdata) @extern("SDL_AddHintCallback");
-fn void del_hint_callback(ZString name, HintCallback callback, void* userdata) @extern("SDL_DelHintCallback");
-fn ZString get_hint(ZString name) @extern("SDL_GetHint");
-fn int reset_hint(ZString name) @extern("SDL_ResetHint");
-fn void reset_hints() @extern("SDL_ResetHints");
-fn int set_hint(ZString name, ZString value) @extern("SDL_SetHint");
-fn int set_hint_with_priority(ZString name, ZString value, HintPriority priority) @extern("SDL_SetHintWithPriority");
-fn bool get_hint_boolean(ZString name, bool default_value) @extern("SDL_GetHintBoolean");
+fn int add_hint_callback(ZString name, HintCallback callback, void* userdata) @cname("SDL_AddHintCallback");
+fn void del_hint_callback(ZString name, HintCallback callback, void* userdata) @cname("SDL_DelHintCallback");
+fn ZString get_hint(ZString name) @cname("SDL_GetHint");
+fn int reset_hint(ZString name) @cname("SDL_ResetHint");
+fn void reset_hints() @cname("SDL_ResetHints");
+fn int set_hint(ZString name, ZString value) @cname("SDL_SetHint");
+fn int set_hint_with_priority(ZString name, ZString value, HintPriority priority) @cname("SDL_SetHintWithPriority");
+fn bool get_hint_boolean(ZString name, bool default_value) @cname("SDL_GetHintBoolean");
 
 module sdl3::hint_priority;
 
@@ -1685,17 +1685,17 @@ const Hint XINPUT_ENABLED                           = "SDL_XINPUT_ENABLED";
 
 module sdl3;
 
-typedef InitFlag = uint;
-typedef MetadataProperty = inline char*;
+typedef InitFlag @constinit = uint;
+typedef MetadataProperty @constinit = inline char*;
 
-fn ZString get_app_metadata_property(MetadataProperty name) @extern("SDL_GetAppMetadataProperty");
-fn int init(InitFlag) @extern("SDL_Init");
-fn int init_subsystem(InitFlag) @extern("SDL_InitSubSystem");
-fn void quit() @extern("SDL_Quit");
-fn void quit_subsystem(InitFlag) @extern("SDL_QuitSubSystem");
-fn int set_app_metadata(ZString appname, ZString appversion, ZString appidentifier) @extern("SDL_SetAppMetadata");
-fn int set_app_metadata_property(MetadataProperty name, ZString value) @extern("SDL_SetAppMetadataProperty");
-fn InitFlag was_init(InitFlag) @extern("SDL_WasInit");
+fn ZString get_app_metadata_property(MetadataProperty name) @cname("SDL_GetAppMetadataProperty");
+fn int init(InitFlag) @cname("SDL_Init");
+fn int init_subsystem(InitFlag) @cname("SDL_InitSubSystem");
+fn void quit() @cname("SDL_Quit");
+fn void quit_subsystem(InitFlag) @cname("SDL_QuitSubSystem");
+fn int set_app_metadata(ZString appname, ZString appversion, ZString appidentifier) @cname("SDL_SetAppMetadata");
+fn int set_app_metadata_property(MetadataProperty name, ZString value) @cname("SDL_SetAppMetadataProperty");
+fn InitFlag was_init(InitFlag) @cname("SDL_WasInit");
 
 module sdl3::subsystem;
 
@@ -1722,8 +1722,8 @@ const MetadataProperty TYPE        =  "SDL_PROP_APP_METADATA_TYPE_STRING";
 module sdl3;
 
 typedef IOStream = void*;
-typedef IOStatus = uint;
-typedef IOWhence = uint;
+typedef IOStatus @constinit = uint;
+typedef IOWhence @constinit = uint;
 
 alias StreamCloseCallback = fn int (void* userdata);
 alias StreamReadCallback  = fn usz (void* userdata, void* ptr, usz size, IOStatus* status);
@@ -1740,51 +1740,51 @@ struct IOStreamInterface
     StreamCloseCallback close_callback;
 }
 
-fn int close_io(IOStream* context) @extern("SDL_CloseIO");
-fn PropertiesID get_io_properties(IOStream* context) @extern("SDL_GetIOProperties");
-fn long get_io_size(IOStream* context) @extern("SDL_GetIOSize");
-fn IOStatus get_io_status(IOStream* context) @extern("SDL_GetIOStatus");
-fn IOStream* io_from_const_mem(void* mem, usz size) @extern("SDL_IOFromConstMem");
-fn IOStream* io_from_dynamic_mem() @extern("SDL_IOFromDynamicMem");
-fn IOStream* io_from_file(ZString file, ZString mode) @extern("SDL_IOFromFile");
-fn IOStream io_from_mem(void* mem, usz size) @extern("SDL_IOFromMem");
-fn usz i_oprintf(IOStream* context, ZString fmt, ...) @extern("SDL_IOprintf");
-// fn usz i_ovprintf(IOStream* context, ZString fmt, va_list ap) @extern("SDL_IOvprintf");
-fn void* load_file(ZString file, usz* datasize) @extern("SDL_LoadFile");
-fn void* load_file_io(IOStream* src, usz* datasize, bool closeio) @extern("SDL_LoadFile_IO");
-fn IOStream* open_io(IOStreamInterface* iface, void* userdata) @extern("SDL_OpenIO");
-fn usz read_io(IOStream* context, void* ptr, usz size) @extern("SDL_ReadIO");
-fn bool read_s16be(IOStream* src, short* value) @extern("SDL_ReadS16BE");
-fn bool read_s16le(IOStream* src, short* value) @extern("SDL_ReadS16LE");
-fn bool read_s32be(IOStream* src, int* value) @extern("SDL_ReadS32BE");
-fn bool read_s32le(IOStream* src, int* value) @extern("SDL_ReadS32LE");
-fn bool read_s64be(IOStream* src, long* value) @extern("SDL_ReadS64BE");
-fn bool read_s64le(IOStream* src, long* value) @extern("SDL_ReadS64LE");
-fn bool read_s8(IOStream* src, ichar* value) @extern("SDL_ReadS8");
-fn bool read_u16be(IOStream* src, ushort* value) @extern("SDL_ReadU16BE");
-fn bool read_u16le(IOStream* src, ushort* value) @extern("SDL_ReadU16LE");
-fn bool read_u32be(IOStream* src, uint* value) @extern("SDL_ReadU32BE");
-fn bool read_u32le(IOStream* src, uint* value) @extern("SDL_ReadU32LE");
-fn bool read_u64be(IOStream* src, ulong* value) @extern("SDL_ReadU64BE");
-fn bool read_u64le(IOStream* src, ulong* value) @extern("SDL_ReadU64LE");
-fn bool read_u8(IOStream* src, char  * value) @extern("SDL_ReadU8");
-fn long seek_io(IOStream* context, long offset, IOWhence whence) @extern("SDL_SeekIO");
-fn long tell_io(IOStream* context) @extern("SDL_TellIO");
-fn usz write_io(IOStream* context, void* ptr, usz size) @extern("SDL_WriteIO");
-fn bool write_s16be(IOStream* dst, short value) @extern("SDL_WriteS16BE");
-fn bool write_s16le(IOStream* dst, short value) @extern("SDL_WriteS16LE");
-fn bool write_s32be(IOStream* dst, int value) @extern("SDL_WriteS32BE");
-fn bool write_s32le(IOStream* dst, int value) @extern("SDL_WriteS32LE");
-fn bool write_s64be(IOStream* dst, long value) @extern("SDL_WriteS64BE");
-fn bool write_s64le(IOStream* dst, long value) @extern("SDL_WriteS64LE");
-fn bool write_s8(IOStream* dst, ichar value) @extern("SDL_WriteS8");
-fn bool write_u16be(IOStream* dst, ushort value) @extern("SDL_WriteU16BE");
-fn bool write_u16le(IOStream* dst, ushort value) @extern("SDL_WriteU16LE");
-fn bool write_u32be(IOStream* dst, uint value) @extern("SDL_WriteU32BE");
-fn bool write_u32le(IOStream* dst, uint value) @extern("SDL_WriteU32LE");
-fn bool write_u64be(IOStream* dst, ulong value) @extern("SDL_WriteU64BE");
-fn bool write_u64le(IOStream* dst, ulong value) @extern("SDL_WriteU64LE");
-fn bool write_u8(IOStream* dst, char value) @extern("SDL_WriteU8");
+fn int close_io(IOStream* context) @cname("SDL_CloseIO");
+fn PropertiesID get_io_properties(IOStream* context) @cname("SDL_GetIOProperties");
+fn long get_io_size(IOStream* context) @cname("SDL_GetIOSize");
+fn IOStatus get_io_status(IOStream* context) @cname("SDL_GetIOStatus");
+fn IOStream* io_from_const_mem(void* mem, usz size) @cname("SDL_IOFromConstMem");
+fn IOStream* io_from_dynamic_mem() @cname("SDL_IOFromDynamicMem");
+fn IOStream* io_from_file(ZString file, ZString mode) @cname("SDL_IOFromFile");
+fn IOStream io_from_mem(void* mem, usz size) @cname("SDL_IOFromMem");
+fn usz i_oprintf(IOStream* context, ZString fmt, ...) @cname("SDL_IOprintf");
+// fn usz i_ovprintf(IOStream* context, ZString fmt, va_list ap) @cname("SDL_IOvprintf");
+fn void* load_file(ZString file, usz* datasize) @cname("SDL_LoadFile");
+fn void* load_file_io(IOStream* src, usz* datasize, bool closeio) @cname("SDL_LoadFile_IO");
+fn IOStream* open_io(IOStreamInterface* iface, void* userdata) @cname("SDL_OpenIO");
+fn usz read_io(IOStream* context, void* ptr, usz size) @cname("SDL_ReadIO");
+fn bool read_s16be(IOStream* src, short* value) @cname("SDL_ReadS16BE");
+fn bool read_s16le(IOStream* src, short* value) @cname("SDL_ReadS16LE");
+fn bool read_s32be(IOStream* src, int* value) @cname("SDL_ReadS32BE");
+fn bool read_s32le(IOStream* src, int* value) @cname("SDL_ReadS32LE");
+fn bool read_s64be(IOStream* src, long* value) @cname("SDL_ReadS64BE");
+fn bool read_s64le(IOStream* src, long* value) @cname("SDL_ReadS64LE");
+fn bool read_s8(IOStream* src, ichar* value) @cname("SDL_ReadS8");
+fn bool read_u16be(IOStream* src, ushort* value) @cname("SDL_ReadU16BE");
+fn bool read_u16le(IOStream* src, ushort* value) @cname("SDL_ReadU16LE");
+fn bool read_u32be(IOStream* src, uint* value) @cname("SDL_ReadU32BE");
+fn bool read_u32le(IOStream* src, uint* value) @cname("SDL_ReadU32LE");
+fn bool read_u64be(IOStream* src, ulong* value) @cname("SDL_ReadU64BE");
+fn bool read_u64le(IOStream* src, ulong* value) @cname("SDL_ReadU64LE");
+fn bool read_u8(IOStream* src, char  * value) @cname("SDL_ReadU8");
+fn long seek_io(IOStream* context, long offset, IOWhence whence) @cname("SDL_SeekIO");
+fn long tell_io(IOStream* context) @cname("SDL_TellIO");
+fn usz write_io(IOStream* context, void* ptr, usz size) @cname("SDL_WriteIO");
+fn bool write_s16be(IOStream* dst, short value) @cname("SDL_WriteS16BE");
+fn bool write_s16le(IOStream* dst, short value) @cname("SDL_WriteS16LE");
+fn bool write_s32be(IOStream* dst, int value) @cname("SDL_WriteS32BE");
+fn bool write_s32le(IOStream* dst, int value) @cname("SDL_WriteS32LE");
+fn bool write_s64be(IOStream* dst, long value) @cname("SDL_WriteS64BE");
+fn bool write_s64le(IOStream* dst, long value) @cname("SDL_WriteS64LE");
+fn bool write_s8(IOStream* dst, ichar value) @cname("SDL_WriteS8");
+fn bool write_u16be(IOStream* dst, ushort value) @cname("SDL_WriteU16BE");
+fn bool write_u16le(IOStream* dst, ushort value) @cname("SDL_WriteU16LE");
+fn bool write_u32be(IOStream* dst, uint value) @cname("SDL_WriteU32BE");
+fn bool write_u32le(IOStream* dst, uint value) @cname("SDL_WriteU32LE");
+fn bool write_u64be(IOStream* dst, ulong value) @cname("SDL_WriteU64BE");
+fn bool write_u64le(IOStream* dst, ulong value) @cname("SDL_WriteU64LE");
+fn bool write_u8(IOStream* dst, char value) @cname("SDL_WriteU8");
 
 module sdl3::io_status;
 
@@ -1807,10 +1807,10 @@ const int JOYSTICK_AXIS_MAX =  32767;
 const int JOYSTICK_AXIS_MIN = -32768;
 
 typedef Joystick = void*;
-typedef JoystickConnectionState = int;
-typedef JoystickHat = uint;
+typedef JoystickConnectionState @constinit = int;
+typedef JoystickHat @constinit = uint;
 typedef JoystickID = uint;
-typedef JoystickType = uint;
+typedef JoystickType @constinit = uint;
 
 alias VirtualJoystickUpdateCallback            = fn void(void* userdata);
 alias VirtualJoystickSetPlayerIndexCallback    = fn void(void* userdata, int player_index);
@@ -1863,64 +1863,64 @@ struct VirtualJoystickTouchpadDesc
     ushort[3] padding;
 }
 
-fn JoystickID attach_virtual_joystick(VirtualJoystickDesc* desc) @extern("SDL_AttachVirtualJoystick");
-fn void close_joystick(Joystick* joystick) @extern("SDL_CloseJoystick");
-fn int detach_virtual_joystick(JoystickID instance_id) @extern("SDL_DetachVirtualJoystick");
-fn short get_joystick_axis(Joystick* joystick, int axis) @extern("SDL_GetJoystickAxis");
-fn bool get_joystick_axis_initial_state(Joystick* joystick, int axis, short* state) @extern("SDL_GetJoystickAxisInitialState");
-fn int get_joystick_ball(Joystick* joystick, int ball, int* dx, int* dy) @extern("SDL_GetJoystickBall");
-fn uint get_joystick_button(Joystick* joystick, int button) @extern("SDL_GetJoystickButton");
-fn JoystickConnectionState get_joystick_connection_state(Joystick* joystick) @extern("SDL_GetJoystickConnectionState");
-fn ushort get_joystick_firmware_version(Joystick* joystick) @extern("SDL_GetJoystickFirmwareVersion");
-fn Joystick* get_joystick_from_id(JoystickID instance_id) @extern("SDL_GetJoystickFromID");
-fn Joystick* get_joystick_from_player_index(int player_index) @extern("SDL_GetJoystickFromPlayerIndex");
-fn Guid get_joystick_guid(Joystick* joystick) @extern("SDL_GetJoystickGUID");
-fn Guid get_joystick_guid_for_id(JoystickID instance_id) @extern("SDL_GetJoystickGUIDForID");
-fn void get_joystick_guid_info(Guid guid, ushort* vendor, ushort* product, ushort* version, ushort* crc16) @extern("SDL_GetJoystickGUIDInfo");
-fn char get_joystick_hat(Joystick* joystick, JoystickHat hat) @extern("SDL_GetJoystickHat");
-fn JoystickID get_joystick_id(Joystick* joystick) @extern("SDL_GetJoystickID");
-fn ZString get_joystick_name(Joystick* joystick) @extern("SDL_GetJoystickName");
-fn ZString get_joystick_name_for_id(JoystickID instance_id) @extern("SDL_GetJoystickNameForID");
-fn ZString get_joystick_path(Joystick* joystick) @extern("SDL_GetJoystickPath");
-fn ZString get_joystick_path_for_id(JoystickID instance_id) @extern("SDL_GetJoystickPathForID");
-fn int get_joystick_player_index(Joystick* joystick) @extern("SDL_GetJoystickPlayerIndex");
-fn int get_joystick_player_index_for_id(JoystickID instance_id) @extern("SDL_GetJoystickPlayerIndexForID");
-fn PowerState get_joystick_power_info(Joystick* joystick, int* percent) @extern("SDL_GetJoystickPowerInfo");
-fn ushort get_joystick_product(Joystick* joystick) @extern("SDL_GetJoystickProduct");
-fn ushort get_joystick_product_for_id(JoystickID instance_id) @extern("SDL_GetJoystickProductForID");
-fn ushort get_joystick_product_version(Joystick* joystick) @extern("SDL_GetJoystickProductVersion");
-fn ushort get_joystick_product_version_for_id(JoystickID instance_id) @extern("SDL_GetJoystickProductVersionForID");
-fn PropertiesID get_joystick_properties(Joystick* joystick) @extern("SDL_GetJoystickProperties");
-fn JoystickID get_joysticks(int* count) @extern("SDL_GetJoysticks");
-fn ZString get_joystick_serial(Joystick* joystick) @extern("SDL_GetJoystickSerial");
-fn JoystickType get_joystick_type(Joystick* joystick) @extern("SDL_GetJoystickType");
-fn JoystickType get_joystick_type_for_id(JoystickID instance_id) @extern("SDL_GetJoystickTypeForID");
-fn ushort get_joystick_vendor(Joystick* joystick) @extern("SDL_GetJoystickVendor");
-fn ushort get_joystick_vendor_for_id(JoystickID instance_id) @extern("SDL_GetJoystickVendorForID");
-fn int get_num_joystick_axes(Joystick* joystick) @extern("SDL_GetNumJoystickAxes");
-fn int get_num_joystick_balls(Joystick* joystick) @extern("SDL_GetNumJoystickBalls");
-fn int get_num_joystick_buttons(Joystick* joystick) @extern("SDL_GetNumJoystickButtons");
-fn int get_num_joystick_hats(Joystick* joystick) @extern("SDL_GetNumJoystickHats");
-fn bool has_joystick() @extern("SDL_HasJoystick");
-fn bool is_joystick_virtual(JoystickID instance_id) @extern("SDL_IsJoystickVirtual");
-fn bool joystick_connected(Joystick* joystick) @extern("SDL_JoystickConnected");
-fn bool joystick_events_enabled(Joystick* joystick) @extern("SDL_JoystickEventsEnabled");
-fn void lock_joysticks() @extern("SDL_LockJoysticks");
-fn Joystick* open_joystick(JoystickID instance_id) @extern("SDL_OpenJoystick");
-fn int rumble_joystick(Joystick* joystick, ushort low_frequency_rumble, ushort high_frequency_rumble, uint duration_ms) @extern("SDL_RumbleJoystick");
-fn int rumble_joystick_triggers(Joystick* joystick, ushort left_rumble, ushort right_rumble, uint duration_ms) @extern("SDL_RumbleJoystickTriggers");
-fn int send_joystick_effect(Joystick* joystick, void* data, int size) @extern("SDL_SendJoystickEffect");
-fn int send_joystick_virtual_sensor_data(Joystick* joystick, SensorType type, ulong sensor_timestamp, float* data, int num_values) @extern("SDL_SendJoystickVirtualSensorData");
-fn void set_joystick_events_enabled(bool enabled) @extern("SDL_SetJoystickEventsEnabled");
-fn int set_joystick_led(Joystick* joystick, char red, char green, char blue) @extern("SDL_SetJoystickLED");
-fn int set_joystick_player_index(Joystick* joystick, int player_index) @extern("SDL_SetJoystickPlayerIndex");
-fn int set_joystick_virtual_axis(Joystick* joystick, int axis, short value) @extern("SDL_SetJoystickVirtualAxis");
-fn int set_joystick_virtual_ball(Joystick* joystick, int ball, short xrel, short yrel) @extern("SDL_SetJoystickVirtualBall");
-fn int set_joystick_virtual_button(Joystick* joystick, int button, char value) @extern("SDL_SetJoystickVirtualButton");
-fn int set_joystick_virtual_hat(Joystick* joystick, int hat, char value) @extern("SDL_SetJoystickVirtualHat");
-fn int set_joystick_virtual_touchpad(Joystick* joystick, int touchpad, int finger, char state, float x, float y, float pressure) @extern("SDL_SetJoystickVirtualTouchpad");
-fn void unlock_joysticks() @extern("SDL_UnlockJoysticks");
-fn void update_joysticks() @extern("SDL_UpdateJoysticks");
+fn JoystickID attach_virtual_joystick(VirtualJoystickDesc* desc) @cname("SDL_AttachVirtualJoystick");
+fn void close_joystick(Joystick* joystick) @cname("SDL_CloseJoystick");
+fn int detach_virtual_joystick(JoystickID instance_id) @cname("SDL_DetachVirtualJoystick");
+fn short get_joystick_axis(Joystick* joystick, int axis) @cname("SDL_GetJoystickAxis");
+fn bool get_joystick_axis_initial_state(Joystick* joystick, int axis, short* state) @cname("SDL_GetJoystickAxisInitialState");
+fn int get_joystick_ball(Joystick* joystick, int ball, int* dx, int* dy) @cname("SDL_GetJoystickBall");
+fn uint get_joystick_button(Joystick* joystick, int button) @cname("SDL_GetJoystickButton");
+fn JoystickConnectionState get_joystick_connection_state(Joystick* joystick) @cname("SDL_GetJoystickConnectionState");
+fn ushort get_joystick_firmware_version(Joystick* joystick) @cname("SDL_GetJoystickFirmwareVersion");
+fn Joystick* get_joystick_from_id(JoystickID instance_id) @cname("SDL_GetJoystickFromID");
+fn Joystick* get_joystick_from_player_index(int player_index) @cname("SDL_GetJoystickFromPlayerIndex");
+fn Guid get_joystick_guid(Joystick* joystick) @cname("SDL_GetJoystickGUID");
+fn Guid get_joystick_guid_for_id(JoystickID instance_id) @cname("SDL_GetJoystickGUIDForID");
+fn void get_joystick_guid_info(Guid guid, ushort* vendor, ushort* product, ushort* version, ushort* crc16) @cname("SDL_GetJoystickGUIDInfo");
+fn char get_joystick_hat(Joystick* joystick, JoystickHat hat) @cname("SDL_GetJoystickHat");
+fn JoystickID get_joystick_id(Joystick* joystick) @cname("SDL_GetJoystickID");
+fn ZString get_joystick_name(Joystick* joystick) @cname("SDL_GetJoystickName");
+fn ZString get_joystick_name_for_id(JoystickID instance_id) @cname("SDL_GetJoystickNameForID");
+fn ZString get_joystick_path(Joystick* joystick) @cname("SDL_GetJoystickPath");
+fn ZString get_joystick_path_for_id(JoystickID instance_id) @cname("SDL_GetJoystickPathForID");
+fn int get_joystick_player_index(Joystick* joystick) @cname("SDL_GetJoystickPlayerIndex");
+fn int get_joystick_player_index_for_id(JoystickID instance_id) @cname("SDL_GetJoystickPlayerIndexForID");
+fn PowerState get_joystick_power_info(Joystick* joystick, int* percent) @cname("SDL_GetJoystickPowerInfo");
+fn ushort get_joystick_product(Joystick* joystick) @cname("SDL_GetJoystickProduct");
+fn ushort get_joystick_product_for_id(JoystickID instance_id) @cname("SDL_GetJoystickProductForID");
+fn ushort get_joystick_product_version(Joystick* joystick) @cname("SDL_GetJoystickProductVersion");
+fn ushort get_joystick_product_version_for_id(JoystickID instance_id) @cname("SDL_GetJoystickProductVersionForID");
+fn PropertiesID get_joystick_properties(Joystick* joystick) @cname("SDL_GetJoystickProperties");
+fn JoystickID get_joysticks(int* count) @cname("SDL_GetJoysticks");
+fn ZString get_joystick_serial(Joystick* joystick) @cname("SDL_GetJoystickSerial");
+fn JoystickType get_joystick_type(Joystick* joystick) @cname("SDL_GetJoystickType");
+fn JoystickType get_joystick_type_for_id(JoystickID instance_id) @cname("SDL_GetJoystickTypeForID");
+fn ushort get_joystick_vendor(Joystick* joystick) @cname("SDL_GetJoystickVendor");
+fn ushort get_joystick_vendor_for_id(JoystickID instance_id) @cname("SDL_GetJoystickVendorForID");
+fn int get_num_joystick_axes(Joystick* joystick) @cname("SDL_GetNumJoystickAxes");
+fn int get_num_joystick_balls(Joystick* joystick) @cname("SDL_GetNumJoystickBalls");
+fn int get_num_joystick_buttons(Joystick* joystick) @cname("SDL_GetNumJoystickButtons");
+fn int get_num_joystick_hats(Joystick* joystick) @cname("SDL_GetNumJoystickHats");
+fn bool has_joystick() @cname("SDL_HasJoystick");
+fn bool is_joystick_virtual(JoystickID instance_id) @cname("SDL_IsJoystickVirtual");
+fn bool joystick_connected(Joystick* joystick) @cname("SDL_JoystickConnected");
+fn bool joystick_events_enabled(Joystick* joystick) @cname("SDL_JoystickEventsEnabled");
+fn void lock_joysticks() @cname("SDL_LockJoysticks");
+fn Joystick* open_joystick(JoystickID instance_id) @cname("SDL_OpenJoystick");
+fn int rumble_joystick(Joystick* joystick, ushort low_frequency_rumble, ushort high_frequency_rumble, uint duration_ms) @cname("SDL_RumbleJoystick");
+fn int rumble_joystick_triggers(Joystick* joystick, ushort left_rumble, ushort right_rumble, uint duration_ms) @cname("SDL_RumbleJoystickTriggers");
+fn int send_joystick_effect(Joystick* joystick, void* data, int size) @cname("SDL_SendJoystickEffect");
+fn int send_joystick_virtual_sensor_data(Joystick* joystick, SensorType type, ulong sensor_timestamp, float* data, int num_values) @cname("SDL_SendJoystickVirtualSensorData");
+fn void set_joystick_events_enabled(bool enabled) @cname("SDL_SetJoystickEventsEnabled");
+fn int set_joystick_led(Joystick* joystick, char red, char green, char blue) @cname("SDL_SetJoystickLED");
+fn int set_joystick_player_index(Joystick* joystick, int player_index) @cname("SDL_SetJoystickPlayerIndex");
+fn int set_joystick_virtual_axis(Joystick* joystick, int axis, short value) @cname("SDL_SetJoystickVirtualAxis");
+fn int set_joystick_virtual_ball(Joystick* joystick, int ball, short xrel, short yrel) @cname("SDL_SetJoystickVirtualBall");
+fn int set_joystick_virtual_button(Joystick* joystick, int button, char value) @cname("SDL_SetJoystickVirtualButton");
+fn int set_joystick_virtual_hat(Joystick* joystick, int hat, char value) @cname("SDL_SetJoystickVirtualHat");
+fn int set_joystick_virtual_touchpad(Joystick* joystick, int touchpad, int finger, char state, float x, float y, float pressure) @cname("SDL_SetJoystickVirtualTouchpad");
+fn void unlock_joysticks() @cname("SDL_UnlockJoysticks");
+fn void update_joysticks() @cname("SDL_UpdateJoysticks");
 
 module sdl3::joystick_connection_state;
 
@@ -1957,33 +1957,33 @@ const JoystickType THROTTLE      = 9;
 module sdl3;
 
 typedef KeyboardID = uint;
-typedef Capitalization = uint;
-typedef TextInputType = uint;
+typedef Capitalization @constinit = uint;
+typedef TextInputType @constinit = uint;
 
-fn int clear_composition(Window* window) @extern("SDL_ClearComposition");
-fn Window* get_keyboard_focus() @extern("SDL_GetKeyboardFocus");
-fn ZString get_keyboard_name_for_id(KeyboardID instance_id) @extern("SDL_GetKeyboardNameForID");
-fn KeyboardID* get_keyboards(int* count) @extern("SDL_GetKeyboards");
-fn ZString get_keyboard_state(int* numkeys) @extern("SDL_GetKeyboardState");
-fn Keycode get_key_from_name(ZString name) @extern("SDL_GetKeyFromName");
-fn Keycode get_key_from_scancode(Scancode scancode, Keymod modstate, bool key_event) @extern("SDL_GetKeyFromScancode");
-fn ZString get_key_name(Keycode key) @extern("SDL_GetKeyName");
-fn Keymod get_mod_state() @extern("SDL_GetModState");
-fn Scancode get_scancode_from_key(Keycode key, Keymod* modstate) @extern("SDL_GetScancodeFromKey");
-fn Scancode get_scancode_from_name(ZString name) @extern("SDL_GetScancodeFromName");
-fn ZString get_scancode_name(Scancode scancode) @extern("SDL_GetScancodeName");
-fn int get_text_input_area(Window* window, Rect* rect, int* cursor) @extern("SDL_GetTextInputArea");
-fn bool has_keyboard() @extern("SDL_HasKeyboard");
-fn bool has_screen_keyboard_support() @extern("SDL_HasScreenKeyboardSupport");
-fn void reset_keyboard() @extern("SDL_ResetKeyboard");
-fn bool screen_keyboard_shown(Window* window) @extern("SDL_ScreenKeyboardShown");
-fn void set_mod_state(Keymod modstate) @extern("SDL_SetModState");
-fn int set_scancode_name(Scancode scancode, ZString name) @extern("SDL_SetScancodeName");
-fn int set_text_input_area(Window* window, Rect* rect, int cursor) @extern("SDL_SetTextInputArea");
-fn int start_text_input(Window* window) @extern("SDL_StartTextInput");
-fn int start_text_input_with_properties(Window* window, PropertiesID props) @extern("SDL_StartTextInputWithProperties");
-fn int stop_text_input(Window* window) @extern("SDL_StopTextInput");
-fn bool text_input_active(Window* window) @extern("SDL_TextInputActive");
+fn int clear_composition(Window* window) @cname("SDL_ClearComposition");
+fn Window* get_keyboard_focus() @cname("SDL_GetKeyboardFocus");
+fn ZString get_keyboard_name_for_id(KeyboardID instance_id) @cname("SDL_GetKeyboardNameForID");
+fn KeyboardID* get_keyboards(int* count) @cname("SDL_GetKeyboards");
+fn ZString get_keyboard_state(int* numkeys) @cname("SDL_GetKeyboardState");
+fn Keycode get_key_from_name(ZString name) @cname("SDL_GetKeyFromName");
+fn Keycode get_key_from_scancode(Scancode scancode, Keymod modstate, bool key_event) @cname("SDL_GetKeyFromScancode");
+fn ZString get_key_name(Keycode key) @cname("SDL_GetKeyName");
+fn Keymod get_mod_state() @cname("SDL_GetModState");
+fn Scancode get_scancode_from_key(Keycode key, Keymod* modstate) @cname("SDL_GetScancodeFromKey");
+fn Scancode get_scancode_from_name(ZString name) @cname("SDL_GetScancodeFromName");
+fn ZString get_scancode_name(Scancode scancode) @cname("SDL_GetScancodeName");
+fn int get_text_input_area(Window* window, Rect* rect, int* cursor) @cname("SDL_GetTextInputArea");
+fn bool has_keyboard() @cname("SDL_HasKeyboard");
+fn bool has_screen_keyboard_support() @cname("SDL_HasScreenKeyboardSupport");
+fn void reset_keyboard() @cname("SDL_ResetKeyboard");
+fn bool screen_keyboard_shown(Window* window) @cname("SDL_ScreenKeyboardShown");
+fn void set_mod_state(Keymod modstate) @cname("SDL_SetModState");
+fn int set_scancode_name(Scancode scancode, ZString name) @cname("SDL_SetScancodeName");
+fn int set_text_input_area(Window* window, Rect* rect, int cursor) @cname("SDL_SetTextInputArea");
+fn int start_text_input(Window* window) @cname("SDL_StartTextInput");
+fn int start_text_input_with_properties(Window* window, PropertiesID props) @cname("SDL_StartTextInputWithProperties");
+fn int stop_text_input(Window* window) @cname("SDL_StopTextInput");
+fn bool text_input_active(Window* window) @cname("SDL_TextInputActive");
 
 module sdl3::capitalization;
 
@@ -2006,8 +2006,8 @@ const TextInputType NUMBER_PASSWORD_VISIBLE  =  8;
 
 module sdl3;
 
-typedef Keycode = uint;
-typedef Keymod = ushort;
+typedef Keycode @constinit = uint;
+typedef Keymod @constinit = ushort;
 
 const SCANCODE_MASK  =  (1u<<30);
 
@@ -2290,9 +2290,9 @@ const Keymod GUI     =  (LGUI | RGUI);
 
 module sdl3;
 
-fn FunctionPointer load_function(void* handle, ZString name) @extern("SDL_LoadFunction");
-fn void* load_object(ZString sofile) @extern("SDL_LoadObject");
-fn void unload_object(void* handle) @extern("SDL_UnloadObject");
+fn FunctionPointer load_function(void* handle, ZString name) @cname("SDL_LoadFunction");
+fn void* load_object(ZString sofile) @cname("SDL_LoadObject");
+fn void unload_object(void* handle) @cname("SDL_UnloadObject");
 
 module sdl3;
 
@@ -2302,7 +2302,7 @@ struct Locale
     ZString country;
 }
 
-fn Locale** _get_preferred_locales(int* count) @extern("SDL_GetPreferredLocales") @local;
+fn Locale** _get_preferred_locales(int* count) @cname("SDL_GetPreferredLocales") @local;
 
 macro Locale[] get_preferred_locales()
 {
@@ -2318,49 +2318,49 @@ module sdl3;
 
 alias LogOutputFunction = fn void(void* userdata, int category, int priority, ZString message);
 
-fn void log(ZString fmt, ...) @extern("SDL_Log");
+fn void log(ZString fmt, ...) @cname("SDL_Log");
 
-fn void _log_critical(int category, ZString fmt, ...) @extern("SDL_LogCritical");
-fn void _log_debug(int category, ZString fmt, ...) @extern("SDL_LogDebug");
-fn void _log_error(int category, ZString fmt, ...) @extern("SDL_LogError");
-fn void _log_info(int category, ZString fmt, ...) @extern("SDL_LogInfo");
-fn void _log_verbose(int category, ZString fmt, ...) @extern("SDL_LogVerbose");
-fn void _log_warn(int category, ZString fmt, ...) @extern("SDL_LogWarn");
+fn void _log_critical(int category, ZString fmt, ...) @cname("SDL_LogCritical");
+fn void _log_debug(int category, ZString fmt, ...) @cname("SDL_LogDebug");
+fn void _log_error(int category, ZString fmt, ...) @cname("SDL_LogError");
+fn void _log_info(int category, ZString fmt, ...) @cname("SDL_LogInfo");
+fn void _log_verbose(int category, ZString fmt, ...) @cname("SDL_LogVerbose");
+fn void _log_warn(int category, ZString fmt, ...) @cname("SDL_LogWarn");
 
-fn void log_message(int category, int priority, ZString fmt, ...) @extern("SDL_LogMessage");
-fn int get_log_priority(int category) @extern("SDL_GetLogPriority");
-fn void reset_log_priorities() @extern("SDL_ResetLogPriorities");
-fn void get_log_output_function(LogOutputFunction* callback, void** userdata) @extern("SDL_GetLogOutputFunction");
-fn void set_log_output_function(LogOutputFunction callback, void* userdata) @extern("SDL_SetLogOutputFunction");
+fn void log_message(int category, int priority, ZString fmt, ...) @cname("SDL_LogMessage");
+fn int get_log_priority(int category) @cname("SDL_GetLogPriority");
+fn void reset_log_priorities() @cname("SDL_ResetLogPriorities");
+fn void get_log_output_function(LogOutputFunction* callback, void** userdata) @cname("SDL_GetLogOutputFunction");
+fn void set_log_output_function(LogOutputFunction callback, void* userdata) @cname("SDL_SetLogOutputFunction");
 
 macro void log_critical(ZString fmt, ..., CInt prio = log_priority::CRITICAL)
 {
-    _log_critical(prio, fmt, $vasplat);
+    _log_critical(prio, fmt, ...$vaarg);
 }
 
 macro void log_debug(ZString fmt, ..., CInt prio = log_priority::DEBUG)
 {
-    _log_debug(prio, fmt, $vasplat);
+    _log_debug(prio, fmt, ...$vaarg);
 }
 
 macro void log_error(ZString fmt, ..., CInt prio = log_priority::ERROR)
 {
-    _log_error(prio, fmt, $vasplat);
+    _log_error(prio, fmt, ...$vaarg);
 }
 
 macro void log_info(ZString fmt, ..., CInt prio = log_priority::INFO)
 {
-    _log_info(prio, fmt, $vasplat);
+    _log_info(prio, fmt, ...$vaarg);
 }
 
 macro void log_verbose(ZString fmt, ..., CInt prio = log_priority::VERBOSE)
 {
-    _log_verbose(prio, fmt, $vasplat);
+    _log_verbose(prio, fmt, ...$vaarg);
 }
 
 macro void log_warn(ZString fmt, ..., CInt prio = log_priority::WARN)
 {
-    _log_warn(prio, fmt, $vasplat);
+    _log_warn(prio, fmt, ...$vaarg);
 }
 
 module sdl3::log_priority;
@@ -2400,8 +2400,8 @@ module sdl3;
 
 alias MessageBoxColorType = uint;
 
-typedef MessageBoxButtonFlags = uint;
-typedef MessageBoxFlags = uint;
+typedef MessageBoxButtonFlags @constinit = uint;
+typedef MessageBoxFlags @constinit = uint;
 
 struct MessageBoxButtonData
 {
@@ -2433,8 +2433,8 @@ struct MessageBoxData
     MessageBoxColorScheme* colorScheme;
 }
 
-fn int show_message_box(MessageBoxData* messageboxdata, int* buttonid) @extern("SDL_ShowMessageBox");
-fn int show_simple_message_box(MessageBoxFlags flags, ZString title, ZString message, Window* window) @extern("SDL_ShowSimpleMessageBox");
+fn int show_message_box(MessageBoxData* messageboxdata, int* buttonid) @cname("SDL_ShowMessageBox");
+fn int show_simple_message_box(MessageBoxFlags flags, ZString title, ZString message, Window* window) @cname("SDL_ShowSimpleMessageBox");
 
 module sdl3::message_box_button_flags;
 
@@ -2462,44 +2462,44 @@ module sdl3;
 
 typedef MetalView = void*;
 
-fn MetalView metal_create_view(Window* window) @extern("SDL_Metal_CreateView");
-fn void metal_destroy_view(MetalView view) @extern("SDL_Metal_DestroyView");
-fn void* metal_get_layer(MetalView view) @extern("SDL_Metal_GetLayer");
+fn MetalView metal_create_view(Window* window) @cname("SDL_Metal_CreateView");
+fn void metal_destroy_view(MetalView view) @cname("SDL_Metal_DestroyView");
+fn void* metal_get_layer(MetalView view) @cname("SDL_Metal_GetLayer");
 
 module sdl3;
 
-fn int open_url(ZString url) @extern("SDL_OpenURL");
+fn int open_url(ZString url) @cname("SDL_OpenURL");
 
 module sdl3;
 
 typedef Cursor = void*;
-typedef MouseButtonFlags = uint;
+typedef MouseButtonFlags @constinit = uint;
 typedef MouseID = uint;
-typedef MouseWheelDirection = uint;
-typedef SystemCursor = uint;
+typedef MouseWheelDirection @constinit = uint;
+typedef SystemCursor @constinit = uint;
 
-fn int capture_mouse(bool enabled) @extern("SDL_CaptureMouse");
-fn Cursor* create_color_cursor(Surface* surface, int hot_x, int hot_y) @extern("SDL_CreateColorCursor");
-fn Cursor* create_cursor(ZString data, ZString mask, int w, int h, int hot_x, int hot_y) @extern("SDL_CreateCursor");
-fn Cursor* create_system_cursor(SystemCursor id) @extern("SDL_CreateSystemCursor");
-fn bool cursor_visible() @extern("SDL_CursorVisible");
-fn void destroy_cursor(Cursor* cursor) @extern("SDL_DestroyCursor");
-fn Cursor* get_cursor() @extern("SDL_GetCursor");
-fn Cursor* get_default_cursor() @extern("SDL_GetDefaultCursor");
-fn MouseButtonFlags get_global_mouse_state(float* x, float* y) @extern("SDL_GetGlobalMouseState");
-fn MouseID* get_mice(int* count) @extern("SDL_GetMice");
-fn Window* get_mouse_focus() @extern("SDL_GetMouseFocus");
-fn ZString get_mouse_name_for_id(MouseID instance_id) @extern("SDL_GetMouseNameForID");
-fn MouseButtonFlags get_mouse_state(float* x, float* y) @extern("SDL_GetMouseState");
-fn MouseButtonFlags get_relative_mouse_state(float* x, float* y) @extern("SDL_GetRelativeMouseState");
-fn bool get_window_relative_mouse_mode(Window* window) @extern("SDL_GetWindowRelativeMouseMode");
-fn bool has_mouse() @extern("SDL_HasMouse");
-fn int hide_cursor() @extern("SDL_HideCursor");
-fn int set_cursor(Cursor* cursor) @extern("SDL_SetCursor");
-fn int set_window_relative_mouse_mode(Window* window, bool enbaled) @extern("SDL_SetWindowRelativeMouseMode");
-fn int show_cursor() @extern("SDL_ShowCursor");
-fn int warp_mouse_global(float x, float y) @extern("SDL_WarpMouseGlobal");
-fn void warp_mouse_in_window(Window* window, float x, float y) @extern("SDL_WarpMouseInWindow");
+fn int capture_mouse(bool enabled) @cname("SDL_CaptureMouse");
+fn Cursor* create_color_cursor(Surface* surface, int hot_x, int hot_y) @cname("SDL_CreateColorCursor");
+fn Cursor* create_cursor(ZString data, ZString mask, int w, int h, int hot_x, int hot_y) @cname("SDL_CreateCursor");
+fn Cursor* create_system_cursor(SystemCursor id) @cname("SDL_CreateSystemCursor");
+fn bool cursor_visible() @cname("SDL_CursorVisible");
+fn void destroy_cursor(Cursor* cursor) @cname("SDL_DestroyCursor");
+fn Cursor* get_cursor() @cname("SDL_GetCursor");
+fn Cursor* get_default_cursor() @cname("SDL_GetDefaultCursor");
+fn MouseButtonFlags get_global_mouse_state(float* x, float* y) @cname("SDL_GetGlobalMouseState");
+fn MouseID* get_mice(int* count) @cname("SDL_GetMice");
+fn Window* get_mouse_focus() @cname("SDL_GetMouseFocus");
+fn ZString get_mouse_name_for_id(MouseID instance_id) @cname("SDL_GetMouseNameForID");
+fn MouseButtonFlags get_mouse_state(float* x, float* y) @cname("SDL_GetMouseState");
+fn MouseButtonFlags get_relative_mouse_state(float* x, float* y) @cname("SDL_GetRelativeMouseState");
+fn bool get_window_relative_mouse_mode(Window* window) @cname("SDL_GetWindowRelativeMouseMode");
+fn bool has_mouse() @cname("SDL_HasMouse");
+fn int hide_cursor() @cname("SDL_HideCursor");
+fn int set_cursor(Cursor* cursor) @cname("SDL_SetCursor");
+fn int set_window_relative_mouse_mode(Window* window, bool enbaled) @cname("SDL_SetWindowRelativeMouseMode");
+fn int show_cursor() @cname("SDL_ShowCursor");
+fn int warp_mouse_global(float x, float y) @cname("SDL_WarpMouseGlobal");
+fn void warp_mouse_in_window(Window* window, float x, float y) @cname("SDL_WarpMouseInWindow");
 
 module sdl3::mouse_button_flags;
 
@@ -2553,37 +2553,37 @@ typedef Mutex = void*;
 typedef RWLock = void*;
 typedef Semaphore = void*;
 
-fn int broadcast_condition(Condition* cond) @extern("SDL_BroadcastCondition");
-fn Condition* create_condition() @extern("SDL_CreateCondition");
-fn Mutex* create_mutex() @extern("SDL_CreateMutex");
-fn RWLock* create_rw_lock() @extern("SDL_CreateRWLock");
-fn Semaphore* create_semaphore(uint initial_value) @extern("SDL_CreateSemaphore");
-fn void destroy_condition(Condition* cond) @extern("SDL_DestroyCondition");
-fn void destroy_mutex(Mutex* mutex) @extern("SDL_DestroyMutex");
-fn void destroy_rw_lock(RWLock* rwlock) @extern("SDL_DestroyRWLock");
-fn void destroy_semaphore(Semaphore* sem) @extern("SDL_DestroySemaphore");
-fn uint get_semaphore_value(Semaphore* sem) @extern("SDL_GetSemaphoreValue");
-fn void lock_mutex(Mutex* mutex) @extern("SDL_LockMutex");
-fn void lock_rw_lock_for_reading(RWLock* rwlock) @extern("SDL_LockRWLockForReading");
-fn void lock_rw_lock_for_writing(RWLock* rwlock) @extern("SDL_LockRWLockForWriting");
-fn int signal_condition(Condition* cond) @extern("SDL_SignalCondition");
-fn int signal_semaphore(Semaphore* sem) @extern("SDL_SignalSemaphore");
-fn int try_lock_mutex(Mutex* mutex) @extern("SDL_TryLockMutex");
-fn int try_lock_rw_lock_for_reading(RWLock* rwlock) @extern("SDL_TryLockRWLockForReading");
-fn int try_lock_rw_lock_for_writing(RWLock* rwlock) @extern("SDL_TryLockRWLockForWriting");
-fn int try_wait_semaphore(Semaphore* sem) @extern("SDL_TryWaitSemaphore");
-fn void unlock_mutex(Mutex* mutex) @extern("SDL_UnlockMutex");
-fn void unlock_rw_lock(RWLock* rwlock) @extern("SDL_UnlockRWLock");
-fn int wait_condition(Condition* cond, Mutex* mutex) @extern("SDL_WaitCondition");
-fn int wait_condition_timeout(Condition* cond, Mutex* mutex, int timeoutMS) @extern("SDL_WaitConditionTimeout");
-fn int wait_semaphore(Semaphore* sem) @extern("SDL_WaitSemaphore");
-fn int wait_semaphore_timeout(Semaphore* sem, int timeoutMS) @extern("SDL_WaitSemaphoreTimeout");
+fn int broadcast_condition(Condition* cond) @cname("SDL_BroadcastCondition");
+fn Condition* create_condition() @cname("SDL_CreateCondition");
+fn Mutex* create_mutex() @cname("SDL_CreateMutex");
+fn RWLock* create_rw_lock() @cname("SDL_CreateRWLock");
+fn Semaphore* create_semaphore(uint initial_value) @cname("SDL_CreateSemaphore");
+fn void destroy_condition(Condition* cond) @cname("SDL_DestroyCondition");
+fn void destroy_mutex(Mutex* mutex) @cname("SDL_DestroyMutex");
+fn void destroy_rw_lock(RWLock* rwlock) @cname("SDL_DestroyRWLock");
+fn void destroy_semaphore(Semaphore* sem) @cname("SDL_DestroySemaphore");
+fn uint get_semaphore_value(Semaphore* sem) @cname("SDL_GetSemaphoreValue");
+fn void lock_mutex(Mutex* mutex) @cname("SDL_LockMutex");
+fn void lock_rw_lock_for_reading(RWLock* rwlock) @cname("SDL_LockRWLockForReading");
+fn void lock_rw_lock_for_writing(RWLock* rwlock) @cname("SDL_LockRWLockForWriting");
+fn int signal_condition(Condition* cond) @cname("SDL_SignalCondition");
+fn int signal_semaphore(Semaphore* sem) @cname("SDL_SignalSemaphore");
+fn int try_lock_mutex(Mutex* mutex) @cname("SDL_TryLockMutex");
+fn int try_lock_rw_lock_for_reading(RWLock* rwlock) @cname("SDL_TryLockRWLockForReading");
+fn int try_lock_rw_lock_for_writing(RWLock* rwlock) @cname("SDL_TryLockRWLockForWriting");
+fn int try_wait_semaphore(Semaphore* sem) @cname("SDL_TryWaitSemaphore");
+fn void unlock_mutex(Mutex* mutex) @cname("SDL_UnlockMutex");
+fn void unlock_rw_lock(RWLock* rwlock) @cname("SDL_UnlockRWLock");
+fn int wait_condition(Condition* cond, Mutex* mutex) @cname("SDL_WaitCondition");
+fn int wait_condition_timeout(Condition* cond, Mutex* mutex, int timeoutMS) @cname("SDL_WaitConditionTimeout");
+fn int wait_semaphore(Semaphore* sem) @cname("SDL_WaitSemaphore");
+fn int wait_semaphore_timeout(Semaphore* sem, int timeoutMS) @cname("SDL_WaitSemaphoreTimeout");
 
 module sdl3;
 
-typedef PenAxis = uint;
+typedef PenAxis @constinit = uint;
 typedef PenID = uint;
-typedef PenInputFlags = uint;
+typedef PenInputFlags @constinit = uint;
 
 module sdl3::pen_axis;
 
@@ -2608,14 +2608,14 @@ const PenInputFlags ERASER_TIP = (1u << 30);
 
 module sdl3;
 
-typedef ChromaLocation = uint;
-typedef ColorPrimaries = uint;
-typedef ColorRange = uint;
-typedef Colorspace = uint;
-typedef ColorType = uint;
-typedef MatrixCoefficients = uint;
-typedef PixelFormat = uint;
-typedef TransferCharacteristics = uint;
+typedef ChromaLocation @constinit = uint;
+typedef ColorPrimaries @constinit = uint;
+typedef ColorRange @constinit = uint;
+typedef Colorspace @constinit = uint;
+typedef ColorType @constinit = uint;
+typedef MatrixCoefficients @constinit = uint;
+typedef PixelFormat @constinit = uint;
+typedef TransferCharacteristics @constinit = uint;
 
 struct Color
 {
@@ -2655,17 +2655,17 @@ struct PixelFormatDetails
     char a_shift;
 }
 
-fn Palette* create_palette(int ncolors) @extern("SDL_CreatePalette");
-fn void destroy_palette(Palette* palette) @extern("SDL_DestroyPalette");
-fn int get_masks_for_pixel_format(PixelFormat format, int* bpp, uint* r_mask, uint* g_mask, uint* b_mask, uint* a_mask) @extern("SDL_GetMasksForPixelFormat");
-fn PixelFormatDetails* get_pixel_format_details(PixelFormat format) @extern("SDL_GetPixelFormatDetails");
-fn PixelFormat get_pixel_format_for_masks(int bpp, uint r_mask, uint g_mask, uint b_mask, uint a_mask) @extern("SDL_GetPixelFormatForMasks");
-fn ZString get_pixel_format_name(PixelFormat format) @extern("SDL_GetPixelFormatName");
-fn void get_rgb(uint pixel, PixelFormatDetails* format, Palette* palette, ZString r, ZString g, ZString b) @extern("SDL_GetRGB");
-fn void get_rgba(uint pixel, PixelFormatDetails* format, Palette* palette, ZString r, ZString g, ZString b, ZString a) @extern("SDL_GetRGBA");
-fn uint map_rgb(PixelFormatDetails* format, Palette* palette, char r, char g, char b) @extern("SDL_MapRGB");
-fn uint map_rgba(PixelFormatDetails* format, Palette* palette, char r, char g, char b, char a) @extern("SDL_MapRGBA");
-fn int set_palette_colors(Palette* palette, Color* colors, int firstcolor, int ncolors) @extern("SDL_SetPaletteColors");
+fn Palette* create_palette(int ncolors) @cname("SDL_CreatePalette");
+fn void destroy_palette(Palette* palette) @cname("SDL_DestroyPalette");
+fn int get_masks_for_pixel_format(PixelFormat format, int* bpp, uint* r_mask, uint* g_mask, uint* b_mask, uint* a_mask) @cname("SDL_GetMasksForPixelFormat");
+fn PixelFormatDetails* get_pixel_format_details(PixelFormat format) @cname("SDL_GetPixelFormatDetails");
+fn PixelFormat get_pixel_format_for_masks(int bpp, uint r_mask, uint g_mask, uint b_mask, uint a_mask) @cname("SDL_GetPixelFormatForMasks");
+fn ZString get_pixel_format_name(PixelFormat format) @cname("SDL_GetPixelFormatName");
+fn void get_rgb(uint pixel, PixelFormatDetails* format, Palette* palette, ZString r, ZString g, ZString b) @cname("SDL_GetRGB");
+fn void get_rgba(uint pixel, PixelFormatDetails* format, Palette* palette, ZString r, ZString g, ZString b, ZString a) @cname("SDL_GetRGBA");
+fn uint map_rgb(PixelFormatDetails* format, Palette* palette, char r, char g, char b) @cname("SDL_MapRGB");
+fn uint map_rgba(PixelFormatDetails* format, Palette* palette, char r, char g, char b, char a) @cname("SDL_MapRGBA");
+fn int set_palette_colors(Palette* palette, Color* colors, int firstcolor, int ncolors) @cname("SDL_SetPaletteColors");
 
 module sdl3::chroma_location;
 
@@ -2824,18 +2824,18 @@ const TransferCharacteristics CUSTOM         =  31;
 
 module sdl3;
 
-fn ZString get_platform() @extern("SDL_GetPlatform");
+fn ZString get_platform() @cname("SDL_GetPlatform");
 
 module sdl3;
 
 typedef PowerState = int;
 
-fn PowerState get_power_info(int* seconds, int* percent) @extern("SDL_GetPowerInfo");
+fn PowerState get_power_info(int* seconds, int* percent) @cname("SDL_GetPowerInfo");
 
 module sdl3;
 
 typedef PropertiesID = uint;
-typedef PropertyType = uint;
+typedef PropertyType @constinit = uint;
 
 module sdl3::property_type;
 
@@ -2870,18 +2870,18 @@ struct FRect
     float w, h;
 }
 
-fn bool get_rect_and_line_intersection(Rect * rect, int* x1, int* y1, int* x2, int* y2) @extern("SDL_GetRectAndLineIntersection");
-fn bool get_rect_and_line_intersection_float(FRect * rect, float* x1, float* y1, float* x2, float* y2) @extern("SDL_GetRectAndLineIntersectionFloat");
-fn bool get_rect_enclosing_points(Point * points, int count, Rect * clip, Rect * result) @extern("SDL_GetRectEnclosingPoints");
-fn bool get_rect_enclosing_points_float(FPoint * points, int count, FRect * clip, FRect * result) @extern("SDL_GetRectEnclosingPointsFloat");
-fn bool get_rect_intersection(Rect * a, Rect * b, Rect * result) @extern("SDL_GetRectIntersection");
-fn bool get_rect_intersection_float(FRect * a, FRect * b, FRect * result) @extern("SDL_GetRectIntersectionFloat");
-fn bool get_rect_union(Rect * a, Rect * b, Rect * result) @extern("SDL_GetRectUnion");
-fn bool get_rect_union_float(FRect * a, FRect * b, FRect * result) @extern("SDL_GetRectUnionFloat");
-fn bool has_rect_intersection(Rect * a, Rect * b) @extern("SDL_HasRectIntersection");
-fn bool has_rect_intersection_float(FRect * a, FRect * b) @extern("SDL_HasRectIntersectionFloat");
-fn bool point_in_rect(Point* p, Rect* r) @extern("SDL_PointInRect");
-fn bool point_in_rect_float(FPoint* p, FRect* r) @extern("SDL_PointInRectFloat");
+fn bool get_rect_and_line_intersection(Rect * rect, int* x1, int* y1, int* x2, int* y2) @cname("SDL_GetRectAndLineIntersection");
+fn bool get_rect_and_line_intersection_float(FRect * rect, float* x1, float* y1, float* x2, float* y2) @cname("SDL_GetRectAndLineIntersectionFloat");
+fn bool get_rect_enclosing_points(Point * points, int count, Rect * clip, Rect * result) @cname("SDL_GetRectEnclosingPoints");
+fn bool get_rect_enclosing_points_float(FPoint * points, int count, FRect * clip, FRect * result) @cname("SDL_GetRectEnclosingPointsFloat");
+fn bool get_rect_intersection(Rect * a, Rect * b, Rect * result) @cname("SDL_GetRectIntersection");
+fn bool get_rect_intersection_float(FRect * a, FRect * b, FRect * result) @cname("SDL_GetRectIntersectionFloat");
+fn bool get_rect_union(Rect * a, Rect * b, Rect * result) @cname("SDL_GetRectUnion");
+fn bool get_rect_union_float(FRect * a, FRect * b, FRect * result) @cname("SDL_GetRectUnionFloat");
+fn bool has_rect_intersection(Rect * a, Rect * b) @cname("SDL_HasRectIntersection");
+fn bool has_rect_intersection_float(FRect * a, FRect * b) @cname("SDL_HasRectIntersectionFloat");
+fn bool point_in_rect(Point* p, Rect* r) @cname("SDL_PointInRect");
+fn bool point_in_rect_float(FPoint* p, FRect* r) @cname("SDL_PointInRectFloat");
 
 module sdl3;
 
@@ -2895,97 +2895,97 @@ struct Vertex
     FPoint tex_coord;
 }
 
-fn Renderer* create_renderer(Window* window, ZString name) @extern("SDL_CreateRenderer");
-fn Renderer* create_renderer_with_properties(PropertiesID props) @extern("SDL_CreateRendererWithProperties");
-fn Renderer* create_software_renderer(Surface* surface) @extern("SDL_CreateSoftwareRenderer");
-// fn int create_window_and_renderer(ZString title, int width, int height, WindowFlags window_flags, Window** window, Renderer** renderer) @extern("SDL_CreateWindowAndRenderer");
-fn void destroy_renderer(Renderer* renderer) @extern("SDL_DestroyRenderer");
+fn Renderer* create_renderer(Window* window, ZString name) @cname("SDL_CreateRenderer");
+fn Renderer* create_renderer_with_properties(PropertiesID props) @cname("SDL_CreateRendererWithProperties");
+fn Renderer* create_software_renderer(Surface* surface) @cname("SDL_CreateSoftwareRenderer");
+// fn int create_window_and_renderer(ZString title, int width, int height, WindowFlags window_flags, Window** window, Renderer** renderer) @cname("SDL_CreateWindowAndRenderer");
+fn void destroy_renderer(Renderer* renderer) @cname("SDL_DestroyRenderer");
 
-fn int flush_renderer(Renderer* renderer) @extern("SDL_FlushRenderer");
-fn int get_current_render_output_size(Renderer* renderer, int* w, int* h) @extern("SDL_GetCurrentRenderOutputSize");
-fn int get_num_render_drivers() @extern("SDL_GetNumRenderDrivers");
-fn int get_render_clip_rect(Renderer* renderer, Rect* rect) @extern("SDL_GetRenderClipRect");
-fn int get_render_color_scale(Renderer* renderer, float* scale) @extern("SDL_GetRenderColorScale");
-fn int get_render_draw_blend_mode(Renderer* renderer, BlendMode* blendMode) @extern("SDL_GetRenderDrawBlendMode");
+fn int flush_renderer(Renderer* renderer) @cname("SDL_FlushRenderer");
+fn int get_current_render_output_size(Renderer* renderer, int* w, int* h) @cname("SDL_GetCurrentRenderOutputSize");
+fn int get_num_render_drivers() @cname("SDL_GetNumRenderDrivers");
+fn int get_render_clip_rect(Renderer* renderer, Rect* rect) @cname("SDL_GetRenderClipRect");
+fn int get_render_color_scale(Renderer* renderer, float* scale) @cname("SDL_GetRenderColorScale");
+fn int get_render_draw_blend_mode(Renderer* renderer, BlendMode* blendMode) @cname("SDL_GetRenderDrawBlendMode");
 
-fn int render_clear(Renderer* renderer) @extern("SDL_RenderClear");
-fn int render_present(Renderer* renderer) @extern("SDL_RenderPresent");
-fn bool render_clip_enabled(Renderer* renderer) @extern("SDL_RenderClipEnabled");
-fn int render_coordinates_from_window(Renderer* renderer, float window_x, float window_y, float* x, float* y) @extern("SDL_RenderCoordinatesFromWindow");
-fn int render_coordinates_to_window(Renderer* renderer, float x, float y, float* window_x, float* window_y) @extern("SDL_RenderCoordinatesToWindow");
-fn int render_fill_rect(Renderer* renderer, FRect* rect) @extern("SDL_RenderFillRect");
-fn int render_fill_rects(Renderer* renderer, FRect* rects, int count) @extern("SDL_RenderFillRects");
-fn int render_geometry(Renderer* renderer, Texture* texture, Vertex* vertices, int num_vertices, int* indices, int num_indices) @extern("SDL_RenderGeometry");
-fn int render_geometry_raw(Renderer* renderer, Texture* texture, float* xy, int xy_stride, FColor* color, int color_stride, float* uv, int uv_stride, int num_vertices, void* indices, int num_indices, int size_indices) @extern("SDL_RenderGeometryRaw");
-fn int render_line(Renderer* renderer, float x1, float y1, float x2, float y2) @extern("SDL_RenderLine");
-fn int render_lines(Renderer* renderer, FPoint* points, int count) @extern("SDL_RenderLines");
-fn int render_point(Renderer* renderer, float x, float y) @extern("SDL_RenderPoint");
-fn int render_points(Renderer* renderer, FPoint* points, int count) @extern("SDL_RenderPoints");
-fn Surface* render_read_pixels(Renderer* renderer, Rect* rect) @extern("SDL_RenderReadPixels");
-fn int render_rect(Renderer* renderer, FRect* rect) @extern("SDL_RenderRect");
-fn int render_rects(Renderer* renderer, FRect* rects, int count) @extern("SDL_RenderRects");
-fn int render_texture(Renderer* renderer, Texture* texture, FRect* srcrect, FRect* dstrect) @extern("SDL_RenderTexture");
-fn int render_texture9_grid(Renderer* renderer, Texture* texture, FRect* srcrect, float left_width, float right_width, float top_height, float bottom_height, float scale, FRect* dstrect) @extern("SDL_RenderTexture9Grid");
-fn int render_texture_rotated(Renderer* renderer, Texture* texture, FRect* srcrect, FRect* dstrect, double angle, FPoint* center, FlipMode flip) @extern("SDL_RenderTextureRotated");
-fn int render_texture_tiled(Renderer* renderer, Texture* texture, FRect* srcrect, float scale, FRect* dstrect) @extern("SDL_RenderTextureTiled");
-fn bool render_viewport_set(Renderer* renderer) @extern("SDL_RenderViewportSet");
-fn ZString get_render_driver(int index) @extern("SDL_GetRenderDriver");
-fn Renderer* get_renderer(Window* window) @extern("SDL_GetRenderer");
-fn Renderer* get_renderer_from_texture(Texture* texture) @extern("SDL_GetRendererFromTexture");
-fn ZString get_renderer_name(Renderer* renderer) @extern("SDL_GetRendererName");
-fn PropertiesID get_renderer_properties(Renderer* renderer) @extern("SDL_GetRendererProperties");
-fn int get_render_logical_presentation(Renderer* renderer, int* w, int* h, RendererLogicalPresentation* mode, ScaleMode* scale_mode) @extern("SDL_GetRenderLogicalPresentation");
-fn int get_render_logical_presentation_rect(Renderer* renderer, FRect* rect) @extern("SDL_GetRenderLogicalPresentationRect");
-fn void* get_render_metal_command_encoder(Renderer* renderer) @extern("SDL_GetRenderMetalCommandEncoder");
-fn void* get_render_metal_layer(Renderer* renderer) @extern("SDL_GetRenderMetalLayer");
-fn int get_render_output_size(Renderer* renderer, int* w, int* h) @extern("SDL_GetRenderOutputSize");
-fn int get_render_safe_area(Renderer* renderer, Rect* rect) @extern("SDL_GetRenderSafeArea");
-fn int get_render_scale(Renderer* renderer, float* scaleX, float* scaleY) @extern("SDL_GetRenderScale");
-fn Texture* get_render_target(Renderer* renderer) @extern("SDL_GetRenderTarget");
-fn int get_render_viewport(Renderer* renderer, Rect* rect) @extern("SDL_GetRenderViewport");
-fn int get_render_v_sync(Renderer* renderer, int* vsync) @extern("SDL_GetRenderVSync");
-fn Window* get_render_window(Renderer* renderer) @extern("SDL_GetRenderWindow");
-fn int set_render_draw_color(Renderer* renderer, char r, char g, char b, char a) @extern("SDL_SetRenderDrawColor");
-fn int set_render_draw_color_float(Renderer* renderer, float r, float g, float b, float a) @extern("SDL_SetRenderDrawColorFloat");
-fn int set_render_clip_rect(Renderer* renderer, Rect* rect) @extern("SDL_SetRenderClipRect");
-fn int set_render_color_scale(Renderer* renderer, float scale) @extern("SDL_SetRenderColorScale");
-fn int set_render_draw_blend_mode(Renderer* renderer, BlendMode blendMode) @extern("SDL_SetRenderDrawBlendMode");
-fn int set_render_logical_presentation(Renderer* renderer, int w, int h, RendererLogicalPresentation mode, ScaleMode scale_mode) @extern("SDL_SetRenderLogicalPresentation");
-fn int set_render_scale(Renderer* renderer, float scaleX, float scaleY) @extern("SDL_SetRenderScale");
-fn int set_render_target(Renderer* renderer, Texture* texture) @extern("SDL_SetRenderTarget");
-fn int set_render_viewport(Renderer* renderer, Rect* rect) @extern("SDL_SetRenderViewport");
-fn int set_render_v_sync(Renderer* renderer, int vsync) @extern("SDL_SetRenderVSync");
+fn int render_clear(Renderer* renderer) @cname("SDL_RenderClear");
+fn int render_present(Renderer* renderer) @cname("SDL_RenderPresent");
+fn bool render_clip_enabled(Renderer* renderer) @cname("SDL_RenderClipEnabled");
+fn int render_coordinates_from_window(Renderer* renderer, float window_x, float window_y, float* x, float* y) @cname("SDL_RenderCoordinatesFromWindow");
+fn int render_coordinates_to_window(Renderer* renderer, float x, float y, float* window_x, float* window_y) @cname("SDL_RenderCoordinatesToWindow");
+fn int render_fill_rect(Renderer* renderer, FRect* rect) @cname("SDL_RenderFillRect");
+fn int render_fill_rects(Renderer* renderer, FRect* rects, int count) @cname("SDL_RenderFillRects");
+fn int render_geometry(Renderer* renderer, Texture* texture, Vertex* vertices, int num_vertices, int* indices, int num_indices) @cname("SDL_RenderGeometry");
+fn int render_geometry_raw(Renderer* renderer, Texture* texture, float* xy, int xy_stride, FColor* color, int color_stride, float* uv, int uv_stride, int num_vertices, void* indices, int num_indices, int size_indices) @cname("SDL_RenderGeometryRaw");
+fn int render_line(Renderer* renderer, float x1, float y1, float x2, float y2) @cname("SDL_RenderLine");
+fn int render_lines(Renderer* renderer, FPoint* points, int count) @cname("SDL_RenderLines");
+fn int render_point(Renderer* renderer, float x, float y) @cname("SDL_RenderPoint");
+fn int render_points(Renderer* renderer, FPoint* points, int count) @cname("SDL_RenderPoints");
+fn Surface* render_read_pixels(Renderer* renderer, Rect* rect) @cname("SDL_RenderReadPixels");
+fn int render_rect(Renderer* renderer, FRect* rect) @cname("SDL_RenderRect");
+fn int render_rects(Renderer* renderer, FRect* rects, int count) @cname("SDL_RenderRects");
+fn int render_texture(Renderer* renderer, Texture* texture, FRect* srcrect, FRect* dstrect) @cname("SDL_RenderTexture");
+fn int render_texture9_grid(Renderer* renderer, Texture* texture, FRect* srcrect, float left_width, float right_width, float top_height, float bottom_height, float scale, FRect* dstrect) @cname("SDL_RenderTexture9Grid");
+fn int render_texture_rotated(Renderer* renderer, Texture* texture, FRect* srcrect, FRect* dstrect, double angle, FPoint* center, FlipMode flip) @cname("SDL_RenderTextureRotated");
+fn int render_texture_tiled(Renderer* renderer, Texture* texture, FRect* srcrect, float scale, FRect* dstrect) @cname("SDL_RenderTextureTiled");
+fn bool render_viewport_set(Renderer* renderer) @cname("SDL_RenderViewportSet");
+fn ZString get_render_driver(int index) @cname("SDL_GetRenderDriver");
+fn Renderer* get_renderer(Window* window) @cname("SDL_GetRenderer");
+fn Renderer* get_renderer_from_texture(Texture* texture) @cname("SDL_GetRendererFromTexture");
+fn ZString get_renderer_name(Renderer* renderer) @cname("SDL_GetRendererName");
+fn PropertiesID get_renderer_properties(Renderer* renderer) @cname("SDL_GetRendererProperties");
+fn int get_render_logical_presentation(Renderer* renderer, int* w, int* h, RendererLogicalPresentation* mode, ScaleMode* scale_mode) @cname("SDL_GetRenderLogicalPresentation");
+fn int get_render_logical_presentation_rect(Renderer* renderer, FRect* rect) @cname("SDL_GetRenderLogicalPresentationRect");
+fn void* get_render_metal_command_encoder(Renderer* renderer) @cname("SDL_GetRenderMetalCommandEncoder");
+fn void* get_render_metal_layer(Renderer* renderer) @cname("SDL_GetRenderMetalLayer");
+fn int get_render_output_size(Renderer* renderer, int* w, int* h) @cname("SDL_GetRenderOutputSize");
+fn int get_render_safe_area(Renderer* renderer, Rect* rect) @cname("SDL_GetRenderSafeArea");
+fn int get_render_scale(Renderer* renderer, float* scaleX, float* scaleY) @cname("SDL_GetRenderScale");
+fn Texture* get_render_target(Renderer* renderer) @cname("SDL_GetRenderTarget");
+fn int get_render_viewport(Renderer* renderer, Rect* rect) @cname("SDL_GetRenderViewport");
+fn int get_render_v_sync(Renderer* renderer, int* vsync) @cname("SDL_GetRenderVSync");
+fn Window* get_render_window(Renderer* renderer) @cname("SDL_GetRenderWindow");
+fn int set_render_draw_color(Renderer* renderer, char r, char g, char b, char a) @cname("SDL_SetRenderDrawColor");
+fn int set_render_draw_color_float(Renderer* renderer, float r, float g, float b, float a) @cname("SDL_SetRenderDrawColorFloat");
+fn int set_render_clip_rect(Renderer* renderer, Rect* rect) @cname("SDL_SetRenderClipRect");
+fn int set_render_color_scale(Renderer* renderer, float scale) @cname("SDL_SetRenderColorScale");
+fn int set_render_draw_blend_mode(Renderer* renderer, BlendMode blendMode) @cname("SDL_SetRenderDrawBlendMode");
+fn int set_render_logical_presentation(Renderer* renderer, int w, int h, RendererLogicalPresentation mode, ScaleMode scale_mode) @cname("SDL_SetRenderLogicalPresentation");
+fn int set_render_scale(Renderer* renderer, float scaleX, float scaleY) @cname("SDL_SetRenderScale");
+fn int set_render_target(Renderer* renderer, Texture* texture) @cname("SDL_SetRenderTarget");
+fn int set_render_viewport(Renderer* renderer, Rect* rect) @cname("SDL_SetRenderViewport");
+fn int set_render_v_sync(Renderer* renderer, int vsync) @cname("SDL_SetRenderVSync");
 
-fn Texture* create_texture(Renderer* renderer, PixelFormat format, TextureAccess access, int w, int h) @extern("SDL_CreateTexture");
-fn Texture* create_texture_from_surface(Renderer* renderer, Surface* surface) @extern("SDL_CreateTextureFromSurface");
-fn Texture* create_texture_with_properties(Renderer* renderer, PropertiesID props) @extern("SDL_CreateTextureWithProperties");
-fn int get_texture_alpha_mod(Texture* texture, ZString alpha) @extern("SDL_GetTextureAlphaMod");
-fn int get_texture_alpha_mod_float(Texture* texture, float* alpha) @extern("SDL_GetTextureAlphaModFloat");
-fn int get_texture_blend_mode(Texture* texture, BlendMode* blendMode) @extern("SDL_GetTextureBlendMode");
-fn int get_texture_color_mod(Texture* texture, ZString r, ZString g, ZString b) @extern("SDL_GetTextureColorMod");
-fn int get_texture_color_mod_float(Texture* texture, float* r, float* g, float* b) @extern("SDL_GetTextureColorModFloat");
-fn PropertiesID get_texture_properties(Texture* texture) @extern("SDL_GetTextureProperties");
-fn int get_texture_scale_mode(Texture* texture, ScaleMode* scaleMode) @extern("SDL_GetTextureScaleMode");
-fn int get_texture_size(Texture* texture, float* w, float* h) @extern("SDL_GetTextureSize");
-fn int lock_texture(Texture* texture, Rect* rect, void** pixels, int* pitch) @extern("SDL_LockTexture");
-fn int lock_texture_to_surface(Texture* texture, Rect* rect, Surface** surface) @extern("SDL_LockTextureToSurface");
-fn int set_texture_alpha_mod(Texture* texture, char alpha) @extern("SDL_SetTextureAlphaMod");
-fn int set_texture_alpha_mod_float(Texture* texture, float alpha) @extern("SDL_SetTextureAlphaModFloat");
-fn int set_texture_blend_mode(Texture* texture, BlendMode blendMode) @extern("SDL_SetTextureBlendMode");
-fn int set_texture_color_mod(Texture* texture, char r, char g, char b) @extern("SDL_SetTextureColorMod");
-fn int set_texture_color_mod_float(Texture* texture, float r, float g, float b) @extern("SDL_SetTextureColorModFloat");
-fn int set_texture_scale_mode(Texture* texture, ScaleMode scaleMode) @extern("SDL_SetTextureScaleMode");
-fn void unlock_texture(Texture* texture) @extern("SDL_UnlockTexture");
-fn int update_nv_texture(Texture* texture, Rect* rect, ZString yplane, int ypitch, ZString uvplane, int uvpitch) @extern("SDL_UpdateNVTexture");
-fn int update_texture(Texture* texture, Rect* rect, void* pixels, int pitch) @extern("SDL_UpdateTexture");
-fn int update_yuv_texture(Texture* texture, Rect* rect, ZString yplane, int ypitch, ZString uplane, int upitch, ZString vplane, int vpitch) @extern("SDL_UpdateYUVTexture");
-fn void destroy_texture(Texture* texture) @extern("SDL_DestroyTexture");
+fn Texture* create_texture(Renderer* renderer, PixelFormat format, TextureAccess access, int w, int h) @cname("SDL_CreateTexture");
+fn Texture* create_texture_from_surface(Renderer* renderer, Surface* surface) @cname("SDL_CreateTextureFromSurface");
+fn Texture* create_texture_with_properties(Renderer* renderer, PropertiesID props) @cname("SDL_CreateTextureWithProperties");
+fn int get_texture_alpha_mod(Texture* texture, ZString alpha) @cname("SDL_GetTextureAlphaMod");
+fn int get_texture_alpha_mod_float(Texture* texture, float* alpha) @cname("SDL_GetTextureAlphaModFloat");
+fn int get_texture_blend_mode(Texture* texture, BlendMode* blendMode) @cname("SDL_GetTextureBlendMode");
+fn int get_texture_color_mod(Texture* texture, ZString r, ZString g, ZString b) @cname("SDL_GetTextureColorMod");
+fn int get_texture_color_mod_float(Texture* texture, float* r, float* g, float* b) @cname("SDL_GetTextureColorModFloat");
+fn PropertiesID get_texture_properties(Texture* texture) @cname("SDL_GetTextureProperties");
+fn int get_texture_scale_mode(Texture* texture, ScaleMode* scaleMode) @cname("SDL_GetTextureScaleMode");
+fn int get_texture_size(Texture* texture, float* w, float* h) @cname("SDL_GetTextureSize");
+fn int lock_texture(Texture* texture, Rect* rect, void** pixels, int* pitch) @cname("SDL_LockTexture");
+fn int lock_texture_to_surface(Texture* texture, Rect* rect, Surface** surface) @cname("SDL_LockTextureToSurface");
+fn int set_texture_alpha_mod(Texture* texture, char alpha) @cname("SDL_SetTextureAlphaMod");
+fn int set_texture_alpha_mod_float(Texture* texture, float alpha) @cname("SDL_SetTextureAlphaModFloat");
+fn int set_texture_blend_mode(Texture* texture, BlendMode blendMode) @cname("SDL_SetTextureBlendMode");
+fn int set_texture_color_mod(Texture* texture, char r, char g, char b) @cname("SDL_SetTextureColorMod");
+fn int set_texture_color_mod_float(Texture* texture, float r, float g, float b) @cname("SDL_SetTextureColorModFloat");
+fn int set_texture_scale_mode(Texture* texture, ScaleMode scaleMode) @cname("SDL_SetTextureScaleMode");
+fn void unlock_texture(Texture* texture) @cname("SDL_UnlockTexture");
+fn int update_nv_texture(Texture* texture, Rect* rect, ZString yplane, int ypitch, ZString uvplane, int uvpitch) @cname("SDL_UpdateNVTexture");
+fn int update_texture(Texture* texture, Rect* rect, void* pixels, int pitch) @cname("SDL_UpdateTexture");
+fn int update_yuv_texture(Texture* texture, Rect* rect, ZString yplane, int ypitch, ZString uplane, int upitch, ZString vplane, int vpitch) @cname("SDL_UpdateYUVTexture");
+fn void destroy_texture(Texture* texture) @cname("SDL_DestroyTexture");
 
-fn int add_vulkan_render_semaphores(Renderer* renderer, uint wait_stage_mask, long wait_semaphore, long signal_semaphore) @extern("SDL_AddVulkanRenderSemaphores");
-fn int convert_event_to_render_coordinates(Renderer* renderer, Event* event) @extern("SDL_ConvertEventToRenderCoordinates");
+fn int add_vulkan_render_semaphores(Renderer* renderer, uint wait_stage_mask, long wait_semaphore, long signal_semaphore) @cname("SDL_AddVulkanRenderSemaphores");
+fn int convert_event_to_render_coordinates(Renderer* renderer, Event* event) @cname("SDL_ConvertEventToRenderCoordinates");
 
-typedef RendererLogicalPresentation = uint;
-typedef TextureAccess = uint;
+typedef RendererLogicalPresentation @constinit = uint;
+typedef TextureAccess @constinit = uint;
 
 module sdl3::renderer_logical_presentation;
 
@@ -3003,7 +3003,7 @@ const TextureAccess TARGET     =  2;
 
 module sdl3;
 
-typedef Scancode = uint;
+typedef Scancode @constinit = uint;
 
 module sdl3::scancode;
 
@@ -3263,22 +3263,22 @@ const float STANDARD_GRAVITY = 9.80665f;
 
 typedef Sensor = void*;
 typedef SensorID = uint;
-typedef SensorType = int;
+typedef SensorType @constinit = int;
 
-fn void close_sensor(Sensor* sensor) @extern("SDL_CloseSensor");
-fn int get_sensor_data(Sensor* sensor, float* data, int num_values) @extern("SDL_GetSensorData");
-fn Sensor get_sensor_from_id(SensorID instance_id) @extern("SDL_GetSensorFromID");
-fn SensorID get_sensor_id(Sensor* sensor) @extern("SDL_GetSensorID");
-fn ZString get_sensor_name(Sensor* sensor) @extern("SDL_GetSensorName");
-fn ZString get_sensor_name_for_id(SensorID instance_id) @extern("SDL_GetSensorNameForID");
-fn int get_sensor_non_portable_type(Sensor* sensor) @extern("SDL_GetSensorNonPortableType");
-fn int get_sensor_non_portable_type_for_id(SensorID instance_id) @extern("SDL_GetSensorNonPortableTypeForID");
-fn PropertiesID get_sensor_properties(Sensor* sensor) @extern("SDL_GetSensorProperties");
-fn SensorID* get_sensors(int* count) @extern("SDL_GetSensors");
-fn SensorType get_sensor_type(Sensor* sensor) @extern("SDL_GetSensorType");
-fn SensorType get_sensor_type_for_id(SensorID instance_id) @extern("SDL_GetSensorTypeForID");
-fn Sensor* open_sensor(SensorID instance_id) @extern("SDL_OpenSensor");
-fn void update_sensors() @extern("SDL_UpdateSensors");
+fn void close_sensor(Sensor* sensor) @cname("SDL_CloseSensor");
+fn int get_sensor_data(Sensor* sensor, float* data, int num_values) @cname("SDL_GetSensorData");
+fn Sensor get_sensor_from_id(SensorID instance_id) @cname("SDL_GetSensorFromID");
+fn SensorID get_sensor_id(Sensor* sensor) @cname("SDL_GetSensorID");
+fn ZString get_sensor_name(Sensor* sensor) @cname("SDL_GetSensorName");
+fn ZString get_sensor_name_for_id(SensorID instance_id) @cname("SDL_GetSensorNameForID");
+fn int get_sensor_non_portable_type(Sensor* sensor) @cname("SDL_GetSensorNonPortableType");
+fn int get_sensor_non_portable_type_for_id(SensorID instance_id) @cname("SDL_GetSensorNonPortableTypeForID");
+fn PropertiesID get_sensor_properties(Sensor* sensor) @cname("SDL_GetSensorProperties");
+fn SensorID* get_sensors(int* count) @cname("SDL_GetSensors");
+fn SensorType get_sensor_type(Sensor* sensor) @cname("SDL_GetSensorType");
+fn SensorType get_sensor_type_for_id(SensorID instance_id) @cname("SDL_GetSensorTypeForID");
+fn Sensor* open_sensor(SensorID instance_id) @cname("SDL_OpenSensor");
+fn void update_sensors() @cname("SDL_UpdateSensors");
 
 module sdl3::sensor_type;
 
@@ -3304,104 +3304,104 @@ alias FreeFunc     =  fn void(void* mem);
 const float FLT_EPSILON = 1.1920928955078125e-07F;
 const int INVALID_UNICODE_CODEPOINT = 0xFFFD;
 
-fn void free(void* mem) @extern("SDL_free");
-fn void* aligned_alloc(usz alignment, usz size) @extern("SDL_aligned_alloc");
-fn void aligned_free(void* mem) @extern("SDL_aligned_free");
-fn void get_memory_functions(MallocFunc* malloc_func, CallocFunc* calloc_func, ReallocFunc* realloc_func, FreeFunc* free_func) @extern("SDL_GetMemoryFunctions");
-fn int get_num_allocations() @extern("SDL_GetNumAllocations");
-fn void get_original_memory_functions(MallocFunc* malloc_func, CallocFunc* calloc_func, ReallocFunc* realloc_func, FreeFunc* free_func) @extern("SDL_GetOriginalMemoryFunctions");
-fn int set_memory_functions(MallocFunc malloc_func, CallocFunc calloc_func, ReallocFunc realloc_func, FreeFunc free_func) @extern("SDL_SetMemoryFunctions");
+fn void free(void* mem) @cname("SDL_free");
+fn void* aligned_alloc(usz alignment, usz size) @cname("SDL_aligned_alloc");
+fn void aligned_free(void* mem) @cname("SDL_aligned_free");
+fn void get_memory_functions(MallocFunc* malloc_func, CallocFunc* calloc_func, ReallocFunc* realloc_func, FreeFunc* free_func) @cname("SDL_GetMemoryFunctions");
+fn int get_num_allocations() @cname("SDL_GetNumAllocations");
+fn void get_original_memory_functions(MallocFunc* malloc_func, CallocFunc* calloc_func, ReallocFunc* realloc_func, FreeFunc* free_func) @cname("SDL_GetOriginalMemoryFunctions");
+fn int set_memory_functions(MallocFunc malloc_func, CallocFunc calloc_func, ReallocFunc realloc_func, FreeFunc free_func) @cname("SDL_SetMemoryFunctions");
 
-fn double acos(double x) @extern("SDL_acos");
-fn float acosf(float x) @extern("SDL_acosf");
-fn double asin(double x) @extern("SDL_asin");
-fn float asinf(float x) @extern("SDL_asinf");
-fn double atan(double x) @extern("SDL_atan");
-fn double atan2(double y, double x) @extern("SDL_atan2");
-fn float atan2f(float y, float x) @extern("SDL_atan2f");
-fn float atanf(float x) @extern("SDL_atanf");
-fn double ceil(double x) @extern("SDL_ceil");
-fn float ceilf(float x) @extern("SDL_ceilf");
-fn double copysign(double x, double y) @extern("SDL_copysign");
-fn float copysignf(float x, float y) @extern("SDL_copysignf");
-fn double cos(double x) @extern("SDL_cos");
-fn float cosf(float x) @extern("SDL_cosf");
-fn double exp(double x) @extern("SDL_exp");
-fn float expf(float x) @extern("SDL_expf");
-fn double fabs(double x) @extern("SDL_fabs");
-fn float fabsf(float x) @extern("SDL_fabsf");
-fn double floor(double x) @extern("SDL_floor");
-fn float floorf(float f) @extern("SDL_floorf");
-fn double fmod(double x, double y) @extern("SDL_fmod");
-fn float fmodf(float x, float y) @extern("SDL_fmodf");
-fn double logn(double x) @extern("SDL_log");
-fn double log10(double x) @extern("SDL_log10");
-fn float log10f(float x) @extern("SDL_log10f");
-fn float logf(float x) @extern("SDL_logf");
-fn long lround(double x) @extern("SDL_lround");
-fn long lroundf(float x) @extern("SDL_lroundf");
-fn double modf(double x, double* y) @extern("SDL_modf");
-fn float modff(float x, float* y) @extern("SDL_modff");
-fn double pow(double x, double y) @extern("SDL_pow");
-fn float powf(float x, float y) @extern("SDL_powf");
-fn int rand(int n) @extern("SDL_rand");
-fn uint rand_bits() @extern("SDL_rand_bits");
-fn uint rand_bits_r(ulong* state) @extern("SDL_rand_bits_r");
-fn int rand_r(ulong state, int n) @extern("SDL_rand_r");
-fn float randf() @extern("SDL_randf");
-fn float randf_r(ulong* state) @extern("SDL_randf_r");
-fn double round(double x) @extern("SDL_round");
-fn float roundf(float x) @extern("SDL_roundf");
-fn double scalbn(double x, int n) @extern("SDL_scalbn");
-fn float scalbnf(float x, int n) @extern("SDL_scalbnf");
-fn double sin(double x) @extern("SDL_sin");
-fn float sinf(float x) @extern("SDL_sinf");
-fn int size_add_overflow(usz a, usz b, usz* ret) @extern("SDL_size_add_overflow");
-fn int size_mul_overflow(usz a, usz b, usz* ret  ) @extern("SDL_size_mul_overflow");
-fn double sqrt(double x) @extern("SDL_sqrt");
-fn float sqrtf(float x) @extern("SDL_sqrtf");
-fn void srand(ulong seed) @extern("SDL_srand");
-fn double tan(double x) @extern("SDL_tan");
-fn float tanf(float x) @extern("SDL_tanf");
-fn float truncf(float x) @extern("SDL_truncf");
-fn double trunc(double x) @extern("SDL_trunc");
+fn double acos(double x) @cname("SDL_acos");
+fn float acosf(float x) @cname("SDL_acosf");
+fn double asin(double x) @cname("SDL_asin");
+fn float asinf(float x) @cname("SDL_asinf");
+fn double atan(double x) @cname("SDL_atan");
+fn double atan2(double y, double x) @cname("SDL_atan2");
+fn float atan2f(float y, float x) @cname("SDL_atan2f");
+fn float atanf(float x) @cname("SDL_atanf");
+fn double ceil(double x) @cname("SDL_ceil");
+fn float ceilf(float x) @cname("SDL_ceilf");
+fn double copysign(double x, double y) @cname("SDL_copysign");
+fn float copysignf(float x, float y) @cname("SDL_copysignf");
+fn double cos(double x) @cname("SDL_cos");
+fn float cosf(float x) @cname("SDL_cosf");
+fn double exp(double x) @cname("SDL_exp");
+fn float expf(float x) @cname("SDL_expf");
+fn double fabs(double x) @cname("SDL_fabs");
+fn float fabsf(float x) @cname("SDL_fabsf");
+fn double floor(double x) @cname("SDL_floor");
+fn float floorf(float f) @cname("SDL_floorf");
+fn double fmod(double x, double y) @cname("SDL_fmod");
+fn float fmodf(float x, float y) @cname("SDL_fmodf");
+fn double logn(double x) @cname("SDL_log");
+fn double log10(double x) @cname("SDL_log10");
+fn float log10f(float x) @cname("SDL_log10f");
+fn float logf(float x) @cname("SDL_logf");
+fn long lround(double x) @cname("SDL_lround");
+fn long lroundf(float x) @cname("SDL_lroundf");
+fn double modf(double x, double* y) @cname("SDL_modf");
+fn float modff(float x, float* y) @cname("SDL_modff");
+fn double pow(double x, double y) @cname("SDL_pow");
+fn float powf(float x, float y) @cname("SDL_powf");
+fn int rand(int n) @cname("SDL_rand");
+fn uint rand_bits() @cname("SDL_rand_bits");
+fn uint rand_bits_r(ulong* state) @cname("SDL_rand_bits_r");
+fn int rand_r(ulong state, int n) @cname("SDL_rand_r");
+fn float randf() @cname("SDL_randf");
+fn float randf_r(ulong* state) @cname("SDL_randf_r");
+fn double round(double x) @cname("SDL_round");
+fn float roundf(float x) @cname("SDL_roundf");
+fn double scalbn(double x, int n) @cname("SDL_scalbn");
+fn float scalbnf(float x, int n) @cname("SDL_scalbnf");
+fn double sin(double x) @cname("SDL_sin");
+fn float sinf(float x) @cname("SDL_sinf");
+fn int size_add_overflow(usz a, usz b, usz* ret) @cname("SDL_size_add_overflow");
+fn int size_mul_overflow(usz a, usz b, usz* ret  ) @cname("SDL_size_mul_overflow");
+fn double sqrt(double x) @cname("SDL_sqrt");
+fn float sqrtf(float x) @cname("SDL_sqrtf");
+fn void srand(ulong seed) @cname("SDL_srand");
+fn double tan(double x) @cname("SDL_tan");
+fn float tanf(float x) @cname("SDL_tanf");
+fn float truncf(float x) @cname("SDL_truncf");
+fn double trunc(double x) @cname("SDL_trunc");
 
-fn uint step_utf8(char** pstr, usz* pslen) @extern("SDL_StepUTF8");
-fn int strcasecmp(ZString str1, ZString str2) @extern("SDL_strcasecmp");
-fn int strcmp(ZString str1, ZString str2) @extern("SDL_strcmp");
-fn ZString strlwr(ZString str) @extern("SDL_strlwr");
-fn int strncasecmp(ZString str1, ZString str2, usz maxlen) @extern("SDL_strncasecmp");
-fn int strncmp(ZString str1, ZString str2, usz maxlen) @extern("SDL_strncmp");
-fn ZString strupr(ZString str) @extern("SDL_strupr");
-fn ZString ucs4_to_utf8(uint codepoint, ZString dst) @extern("SDL_UCS4ToUTF8");
-fn int wcsncmp(ZString str1, ZString str2, usz maxlen) @extern("SDL_wcsncmp");
-fn int wcscasecmp(ZString str1, ZString str2) @extern("SDL_wcscasecmp");
-fn int wcscmp(ZString str1, ZString str2) @extern("");
-fn int wcsncasecmp(ZString str1, ZString str2, usz len) @extern("SDL_wcsncasecmp");
+fn uint step_utf8(char** pstr, usz* pslen) @cname("SDL_StepUTF8");
+fn int strcasecmp(ZString str1, ZString str2) @cname("SDL_strcasecmp");
+fn int strcmp(ZString str1, ZString str2) @cname("SDL_strcmp");
+fn ZString strlwr(ZString str) @cname("SDL_strlwr");
+fn int strncasecmp(ZString str1, ZString str2, usz maxlen) @cname("SDL_strncasecmp");
+fn int strncmp(ZString str1, ZString str2, usz maxlen) @cname("SDL_strncmp");
+fn ZString strupr(ZString str) @cname("SDL_strupr");
+fn ZString ucs4_to_utf8(uint codepoint, ZString dst) @cname("SDL_UCS4ToUTF8");
+fn int wcsncmp(ZString str1, ZString str2, usz maxlen) @cname("SDL_wcsncmp");
+fn int wcscasecmp(ZString str1, ZString str2) @cname("SDL_wcscasecmp");
+fn int wcscmp(ZString str1, ZString str2) @cname("SDL_wcscmp");
+fn int wcsncasecmp(ZString str1, ZString str2, usz len) @cname("SDL_wcsncasecmp");
 
-fn int is_alnum(int x)  @extern("SDL_isalnum");
-fn int is_alpha(int x)  @extern("SDL_isalpha");
-fn int is_blank(int x)  @extern("SDL_isblank");
-fn int is_cntrl(int x)  @extern("SDL_iscntrl");
-fn int is_digit(int x)  @extern("SDL_isdigit");
-fn int is_graph(int x)  @extern("SDL_isgraph");
-fn int is_inf(double x) @extern("SDL_isinf");
-fn int is_inff(float x) @extern("SDL_isinff");
-fn int is_lower(int x)  @extern("SDL_islower");
-fn int is_nan(double x) @extern("SDL_isnan");
-fn int is_nanf(float x) @extern("SDL_isnanf");
-fn int is_print(int x)  @extern("SDL_isprint");
-fn int is_punct(int x)  @extern("SDL_ispunct");
-fn int is_space(int x)  @extern("SDL_isspace");
-fn int is_upper(int x ) @extern("SDL_isupper");
-fn int is_xdigit(int x) @extern("SDL_isxdigit");
-fn int to_lower(int x)  @extern("SDL_tolower");
-fn int to_upper(int x)  @extern("SDL_toupper");
+fn int is_alnum(int x)  @cname("SDL_isalnum");
+fn int is_alpha(int x)  @cname("SDL_isalpha");
+fn int is_blank(int x)  @cname("SDL_isblank");
+fn int is_cntrl(int x)  @cname("SDL_iscntrl");
+fn int is_digit(int x)  @cname("SDL_isdigit");
+fn int is_graph(int x)  @cname("SDL_isgraph");
+fn int is_inf(double x) @cname("SDL_isinf");
+fn int is_inff(float x) @cname("SDL_isinff");
+fn int is_lower(int x)  @cname("SDL_islower");
+fn int is_nan(double x) @cname("SDL_isnan");
+fn int is_nanf(float x) @cname("SDL_isnanf");
+fn int is_print(int x)  @cname("SDL_isprint");
+fn int is_punct(int x)  @cname("SDL_ispunct");
+fn int is_space(int x)  @cname("SDL_isspace");
+fn int is_upper(int x ) @cname("SDL_isupper");
+fn int is_xdigit(int x) @cname("SDL_isxdigit");
+fn int to_lower(int x)  @cname("SDL_tolower");
+fn int to_upper(int x)  @cname("SDL_toupper");
 
-fn usz iconv(IConv_t cd, char** inbuf, usz* inbytesleft, char** outbuf, usz* outbytesleft) @extern("SDL_iconv");
-fn int iconv_close(IConv_t cd) @extern("SDL_iconv_close");
-fn IConv_t iconv_open(ZString tocode, ZString fromcode) @extern("SDL_iconv_open");
-fn ZString iconv_string(ZString tocode, ZString fromcode, ZString inbuf, usz inbytesleft) @extern("SDL_iconv_string");
+fn usz iconv(IConv_t cd, char** inbuf, usz* inbytesleft, char** outbuf, usz* outbytesleft) @cname("SDL_iconv");
+fn int iconv_close(IConv_t cd) @cname("SDL_iconv_close");
+fn IConv_t iconv_open(ZString tocode, ZString fromcode) @cname("SDL_iconv_open");
+fn ZString iconv_string(ZString tocode, ZString fromcode, ZString inbuf, usz inbytesleft) @cname("SDL_iconv_string");
 
 module sdl3;
 
@@ -3434,15 +3434,15 @@ struct StorageInterface
     SpaceRemainingCallback   space_remaining;
 }
 
-fn int close_storage(Storage* storage) @extern("SDL_CloseStorage");
-fn int copy_storage_file(Storage* storage, ZString oldpath, ZString newpath) @extern("SDL_CopyStorageFile");
-fn int create_storage_directory(Storage* storage, ZString path) @extern("SDL_CreateStorageDirectory");
-fn int enumerate_storage_directory(Storage* storage, ZString path, EnumerateDirectoryCallback callback, void* userdata) @extern("SDL_EnumerateStorageDirectory");
-fn int get_storage_file_size(Storage* storage, ZString path, ulong* length) @extern("SDL_GetStorageFileSize");
-fn int get_storage_path_info(Storage* storage, ZString path, PathInfo* info) @extern("SDL_GetStoragePathInfo");
-fn ulong get_storage_space_remaining(Storage* storage) @extern("SDL_GetStorageSpaceRemaining");
+fn int close_storage(Storage* storage) @cname("SDL_CloseStorage");
+fn int copy_storage_file(Storage* storage, ZString oldpath, ZString newpath) @cname("SDL_CopyStorageFile");
+fn int create_storage_directory(Storage* storage, ZString path) @cname("SDL_CreateStorageDirectory");
+fn int enumerate_storage_directory(Storage* storage, ZString path, EnumerateDirectoryCallback callback, void* userdata) @cname("SDL_EnumerateStorageDirectory");
+fn int get_storage_file_size(Storage* storage, ZString path, ulong* length) @cname("SDL_GetStorageFileSize");
+fn int get_storage_path_info(Storage* storage, ZString path, PathInfo* info) @cname("SDL_GetStoragePathInfo");
+fn ulong get_storage_space_remaining(Storage* storage) @cname("SDL_GetStorageSpaceRemaining");
 
-fn char** _glob_storage_directory(Storage* storage, ZString path, ZString pattern, GlobFlags flags, int* count) @extern("SDL_GlobStorageDirectory") @local;
+fn char** _glob_storage_directory(Storage* storage, ZString path, ZString pattern, GlobFlags flags, int* count) @cname("SDL_GlobStorageDirectory") @local;
 
 macro ZString[] glob_storage_directory(Storage* storage, ZString path, ZString pattern = null, GlobFlags flags = glob_flags::CASEINSENSITIVE)
 {
@@ -3454,22 +3454,22 @@ macro ZString[] glob_storage_directory(Storage* storage, ZString path, ZString p
     return files;
 }
 
-fn Storage* open_file_storage(ZString path) @extern("SDL_OpenFileStorage");
-fn Storage* open_storage(StorageInterface* iface, void* userdata) @extern("SDL_OpenStorage");
-fn Storage* open_title_storage(ZString override, PropertiesID props) @extern("SDL_OpenTitleStorage");
-fn Storage* open_user_storage(ZString org, ZString app, PropertiesID props) @extern("SDL_OpenUserStorage");
-fn int read_storage_file(Storage* storage, ZString path, void* destination, ulong length) @extern("SDL_ReadStorageFile");
-fn int remove_storage_path(Storage* storage, ZString path) @extern("SDL_RemoveStoragePath");
-fn int rename_storage_path(Storage* storage, ZString oldpath, ZString newpath) @extern("SDL_RenameStoragePath");
-fn bool storage_ready(Storage* storage) @extern("SDL_StorageReady");
-fn int write_storage_file(Storage* storage, ZString path, void* source, ulong length) @extern("SDL_WriteStorageFile");
+fn Storage* open_file_storage(ZString path) @cname("SDL_OpenFileStorage");
+fn Storage* open_storage(StorageInterface* iface, void* userdata) @cname("SDL_OpenStorage");
+fn Storage* open_title_storage(ZString override, PropertiesID props) @cname("SDL_OpenTitleStorage");
+fn Storage* open_user_storage(ZString org, ZString app, PropertiesID props) @cname("SDL_OpenUserStorage");
+fn int read_storage_file(Storage* storage, ZString path, void* destination, ulong length) @cname("SDL_ReadStorageFile");
+fn int remove_storage_path(Storage* storage, ZString path) @cname("SDL_RemoveStoragePath");
+fn int rename_storage_path(Storage* storage, ZString oldpath, ZString newpath) @cname("SDL_RenameStoragePath");
+fn bool storage_ready(Storage* storage) @cname("SDL_StorageReady");
+fn int write_storage_file(Storage* storage, ZString path, void* source, ulong length) @cname("SDL_WriteStorageFile");
 
 module sdl3;
 
-typedef SurfaceFlags = uint;
+typedef SurfaceFlags @constinit = uint;
 typedef SurfaceData = void*;
-typedef ScaleMode = uint;
-typedef FlipMode = uint;
+typedef ScaleMode @constinit = uint;
+typedef FlipMode @constinit = uint;
 
 struct Surface
 {
@@ -3482,36 +3482,36 @@ struct Surface
     SurfaceData* internal;
 }
 
-fn int add_surface_alternate_image(Surface* surface, Surface* image) @extern("SDL_AddSurfaceAlternateImage");
-fn int blit_surface(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect) @extern("SDL_BlitSurface");
+fn int add_surface_alternate_image(Surface* surface, Surface* image) @cname("SDL_AddSurfaceAlternateImage");
+fn int blit_surface(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect) @cname("SDL_BlitSurface");
 fn int blit_surface9_grid(Surface* src, Rect* srcrect, int left_width, int right_width, int top_height, int bottom_height, float scale, ScaleMode scaleMode, Surface* dst, Rect* dstrect)
- @extern("SDL_BlitSurface9Grid");
-fn int blit_surface_scaled(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect, ScaleMode scaleMode) @extern("SDL_BlitSurfaceScaled");
-fn int blit_surface_tiled(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect) @extern("SDL_BlitSurfaceTiled");
-fn int blit_surface_tiled_with_scale(Surface* src, Rect* srcrect, float scale, ScaleMode scaleMode, Surface* dst, Rect* dstrect) @extern("SDL_BlitSurfaceTiledWithScale");
-fn int blit_surface_unchecked(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect) @extern("SDL_BlitSurfaceUnchecked");
-fn int blit_surface_unchecked_scaled(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect, ScaleMode scaleMode) @extern("SDL_BlitSurfaceUncheckedScaled");
-fn int clear_surface(Surface* surface, float r, float g, float b, float a) @extern("SDL_ClearSurface");
-fn int convert_pixels(int width, int height, PixelFormat src_format, void* src, int src_pitch, PixelFormat dst_format, void* dst, int dst_pitch) @extern("SDL_ConvertPixels");
-fn int convert_pixels_and_colorspace(int width, int height, PixelFormat src_format, Colorspace src_colorspace, PropertiesID src_properties, void* src, int src_pitch, PixelFormat dst_format, Colorspace dst_colorspace, PropertiesID dst_properties, void* dst, int dst_pitch) @extern("SDL_ConvertPixelsAndColorspace");
-fn Surface* convert_surface(Surface* surface, PixelFormat format) @extern("SDL_ConvertSurface");
-fn Surface* convert_surface_and_colorspace(Surface* surface, PixelFormat format, Palette* palette, Colorspace colorspace, PropertiesID props) @extern("SDL_ConvertSurfaceAndColorspace");
-fn Surface* create_surface(int width, int height, PixelFormat format) @extern("SDL_CreateSurface");
-fn Surface* create_surface_from(int width, int height, PixelFormat format, void* pixels, int pitch) @extern("SDL_CreateSurfaceFrom");
-fn Palette* create_surface_palette(Surface* surface) @extern("SDL_CreateSurfacePalette");
-fn void destroy_surface(Surface* surface) @extern("SDL_DestroySurface");
-fn Surface* duplicate_surface(Surface* surface) @extern("SDL_DuplicateSurface");
-fn int fill_surface_rect(Surface* dst, Rect* rect, uint color) @extern("SDL_FillSurfaceRect");
-fn int fill_surface_rects(Surface* dst, Rect* rects, int count, uint color) @extern("SDL_FillSurfaceRects");
-fn int flip_surface(Surface* surface, FlipMode flip) @extern("SDL_FlipSurface");
-fn int get_surface_alpha_mod(Surface* surface, ZString alpha) @extern("SDL_GetSurfaceAlphaMod");
-fn int get_surface_blend_mode(Surface* surface, BlendMode* blendMode) @extern("SDL_GetSurfaceBlendMode");
-fn int get_surface_clip_rect(Surface* surface, Rect* rect) @extern("SDL_GetSurfaceClipRect");
-fn int get_surface_color_key(Surface* surface, uint* key) @extern("SDL_GetSurfaceColorKey");
-fn int get_surface_color_mod(Surface* surface, ZString r, ZString g, ZString b) @extern("SDL_GetSurfaceColorMod");
-fn Colorspace get_surface_colorspace(Surface* surface) @extern("SDL_GetSurfaceColorspace");
+ @cname("SDL_BlitSurface9Grid");
+fn int blit_surface_scaled(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect, ScaleMode scaleMode) @cname("SDL_BlitSurfaceScaled");
+fn int blit_surface_tiled(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect) @cname("SDL_BlitSurfaceTiled");
+fn int blit_surface_tiled_with_scale(Surface* src, Rect* srcrect, float scale, ScaleMode scaleMode, Surface* dst, Rect* dstrect) @cname("SDL_BlitSurfaceTiledWithScale");
+fn int blit_surface_unchecked(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect) @cname("SDL_BlitSurfaceUnchecked");
+fn int blit_surface_unchecked_scaled(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect, ScaleMode scaleMode) @cname("SDL_BlitSurfaceUncheckedScaled");
+fn int clear_surface(Surface* surface, float r, float g, float b, float a) @cname("SDL_ClearSurface");
+fn int convert_pixels(int width, int height, PixelFormat src_format, void* src, int src_pitch, PixelFormat dst_format, void* dst, int dst_pitch) @cname("SDL_ConvertPixels");
+fn int convert_pixels_and_colorspace(int width, int height, PixelFormat src_format, Colorspace src_colorspace, PropertiesID src_properties, void* src, int src_pitch, PixelFormat dst_format, Colorspace dst_colorspace, PropertiesID dst_properties, void* dst, int dst_pitch) @cname("SDL_ConvertPixelsAndColorspace");
+fn Surface* convert_surface(Surface* surface, PixelFormat format) @cname("SDL_ConvertSurface");
+fn Surface* convert_surface_and_colorspace(Surface* surface, PixelFormat format, Palette* palette, Colorspace colorspace, PropertiesID props) @cname("SDL_ConvertSurfaceAndColorspace");
+fn Surface* create_surface(int width, int height, PixelFormat format) @cname("SDL_CreateSurface");
+fn Surface* create_surface_from(int width, int height, PixelFormat format, void* pixels, int pitch) @cname("SDL_CreateSurfaceFrom");
+fn Palette* create_surface_palette(Surface* surface) @cname("SDL_CreateSurfacePalette");
+fn void destroy_surface(Surface* surface) @cname("SDL_DestroySurface");
+fn Surface* duplicate_surface(Surface* surface) @cname("SDL_DuplicateSurface");
+fn int fill_surface_rect(Surface* dst, Rect* rect, uint color) @cname("SDL_FillSurfaceRect");
+fn int fill_surface_rects(Surface* dst, Rect* rects, int count, uint color) @cname("SDL_FillSurfaceRects");
+fn int flip_surface(Surface* surface, FlipMode flip) @cname("SDL_FlipSurface");
+fn int get_surface_alpha_mod(Surface* surface, ZString alpha) @cname("SDL_GetSurfaceAlphaMod");
+fn int get_surface_blend_mode(Surface* surface, BlendMode* blendMode) @cname("SDL_GetSurfaceBlendMode");
+fn int get_surface_clip_rect(Surface* surface, Rect* rect) @cname("SDL_GetSurfaceClipRect");
+fn int get_surface_color_key(Surface* surface, uint* key) @cname("SDL_GetSurfaceColorKey");
+fn int get_surface_color_mod(Surface* surface, ZString r, ZString g, ZString b) @cname("SDL_GetSurfaceColorMod");
+fn Colorspace get_surface_colorspace(Surface* surface) @cname("SDL_GetSurfaceColorspace");
 
-fn Surface** _get_surface_images(Surface* surface, int* count) @extern("SDL_GetSurfaceImages") @local;
+fn Surface** _get_surface_images(Surface* surface, int* count) @cname("SDL_GetSurfaceImages") @local;
 
 macro Surface[] get_surface_images(Surface* surface)
 {
@@ -3523,35 +3523,35 @@ macro Surface[] get_surface_images(Surface* surface)
     return surfaces;
 }
 
-fn Palette* get_surface_palette(Surface* surface) @extern("SDL_GetSurfacePalette");
-fn PropertiesID get_surface_properties(Surface* surface) @extern("SDL_GetSurfaceProperties");
-fn Surface* load_bmp(ZString file) @extern("SDL_LoadBMP");
-fn Surface* load_bmp_io(IOStream* src, bool closeio) @extern("SDL_LoadBMP_IO");
-fn int lock_surface(Surface* surface) @extern("SDL_LockSurface");
-fn uint map_surface_rgb(Surface* surface, char r, char g, char b) @extern("SDL_MapSurfaceRGB");
-fn uint map_surface_rgba(Surface* surface, char r, char g, char b, char a) @extern("SDL_MapSurfaceRGBA");
-fn int premultiply_alpha(int width, int height, PixelFormat src_format, void* src, int src_pitch, PixelFormat dst_format, void* dst, int dst_pitch, bool linear) @extern("SDL_PremultiplyAlpha");
-fn int premultiply_surface_alpha(Surface* surface, bool linear) @extern("SDL_PremultiplySurfaceAlpha");
-fn int read_surface_pixel(Surface* surface, int x, int y, ZString r, ZString g, ZString b, ZString a) @extern("SDL_ReadSurfacePixel");
-fn int read_surface_pixel_float(Surface* surface, int x, int y, float* r, float* g, float* b, float* a) @extern("SDL_ReadSurfacePixelFloat");
-fn void remove_surface_alternate_images(Surface* surface) @extern("SDL_RemoveSurfaceAlternateImages");
-fn int save_bmp(Surface* surface, ZString file) @extern("SDL_SaveBMP");
-fn int save_bmp_io(Surface* surface, IOStream* dst, bool closeio) @extern("SDL_SaveBMP_IO");
-fn Surface* scale_surface(Surface* surface, int width, int height, ScaleMode scaleMode) @extern("SDL_ScaleSurface");
-fn int set_surface_alpha_mod(Surface* surface, char alpha) @extern("SDL_SetSurfaceAlphaMod");
-fn int set_surface_blend_mode(Surface* surface, BlendMode blendMode) @extern("SDL_SetSurfaceBlendMode");
-fn bool set_surface_clip_rect(Surface* surface, Rect* rect) @extern("SDL_SetSurfaceClipRect");
-fn int set_surface_color_key(Surface* surface, bool enabled, uint key) @extern("SDL_SetSurfaceColorKey");
-fn int set_surface_color_mod(Surface* surface, char r, char g, char b) @extern("SDL_SetSurfaceColorMod");
-fn int set_surface_colorspace(Surface* surface, Colorspace colorspace) @extern("SDL_SetSurfaceColorspace");
-fn int set_surface_palette(Surface* surface, Palette* palette) @extern("SDL_SetSurfacePalette");
-fn int set_surface_rle(Surface* surface, bool enabled) @extern("SDL_SetSurfaceRLE");
-fn bool surface_has_alternate_images(Surface* surface) @extern("SDL_SurfaceHasAlternateImages");
-fn bool surface_has_color_key(Surface* surface) @extern("SDL_SurfaceHasColorKey");
-fn bool surface_has_rle(Surface* surface) @extern("SDL_SurfaceHasRLE");
-fn void unlock_surface(Surface* surface) @extern("SDL_UnlockSurface");
-fn int write_surface_pixel(Surface* surface, int x, int y, char r, char g, char b, char a) @extern("SDL_WriteSurfacePixel");
-fn int write_surface_pixel_float(Surface* surface, int x, int y, float r, float g, float b, float a) @extern("SDL_WriteSurfacePixelFloat");
+fn Palette* get_surface_palette(Surface* surface) @cname("SDL_GetSurfacePalette");
+fn PropertiesID get_surface_properties(Surface* surface) @cname("SDL_GetSurfaceProperties");
+fn Surface* load_bmp(ZString file) @cname("SDL_LoadBMP");
+fn Surface* load_bmp_io(IOStream* src, bool closeio) @cname("SDL_LoadBMP_IO");
+fn int lock_surface(Surface* surface) @cname("SDL_LockSurface");
+fn uint map_surface_rgb(Surface* surface, char r, char g, char b) @cname("SDL_MapSurfaceRGB");
+fn uint map_surface_rgba(Surface* surface, char r, char g, char b, char a) @cname("SDL_MapSurfaceRGBA");
+fn int premultiply_alpha(int width, int height, PixelFormat src_format, void* src, int src_pitch, PixelFormat dst_format, void* dst, int dst_pitch, bool linear) @cname("SDL_PremultiplyAlpha");
+fn int premultiply_surface_alpha(Surface* surface, bool linear) @cname("SDL_PremultiplySurfaceAlpha");
+fn int read_surface_pixel(Surface* surface, int x, int y, ZString r, ZString g, ZString b, ZString a) @cname("SDL_ReadSurfacePixel");
+fn int read_surface_pixel_float(Surface* surface, int x, int y, float* r, float* g, float* b, float* a) @cname("SDL_ReadSurfacePixelFloat");
+fn void remove_surface_alternate_images(Surface* surface) @cname("SDL_RemoveSurfaceAlternateImages");
+fn int save_bmp(Surface* surface, ZString file) @cname("SDL_SaveBMP");
+fn int save_bmp_io(Surface* surface, IOStream* dst, bool closeio) @cname("SDL_SaveBMP_IO");
+fn Surface* scale_surface(Surface* surface, int width, int height, ScaleMode scaleMode) @cname("SDL_ScaleSurface");
+fn int set_surface_alpha_mod(Surface* surface, char alpha) @cname("SDL_SetSurfaceAlphaMod");
+fn int set_surface_blend_mode(Surface* surface, BlendMode blendMode) @cname("SDL_SetSurfaceBlendMode");
+fn bool set_surface_clip_rect(Surface* surface, Rect* rect) @cname("SDL_SetSurfaceClipRect");
+fn int set_surface_color_key(Surface* surface, bool enabled, uint key) @cname("SDL_SetSurfaceColorKey");
+fn int set_surface_color_mod(Surface* surface, char r, char g, char b) @cname("SDL_SetSurfaceColorMod");
+fn int set_surface_colorspace(Surface* surface, Colorspace colorspace) @cname("SDL_SetSurfaceColorspace");
+fn int set_surface_palette(Surface* surface, Palette* palette) @cname("SDL_SetSurfacePalette");
+fn int set_surface_rle(Surface* surface, bool enabled) @cname("SDL_SetSurfaceRLE");
+fn bool surface_has_alternate_images(Surface* surface) @cname("SDL_SurfaceHasAlternateImages");
+fn bool surface_has_color_key(Surface* surface) @cname("SDL_SurfaceHasColorKey");
+fn bool surface_has_rle(Surface* surface) @cname("SDL_SurfaceHasRLE");
+fn void unlock_surface(Surface* surface) @cname("SDL_UnlockSurface");
+fn int write_surface_pixel(Surface* surface, int x, int y, char r, char g, char b, char a) @cname("SDL_WriteSurfacePixel");
+fn int write_surface_pixel_float(Surface* surface, int x, int y, float r, float g, float b, float a) @cname("SDL_WriteSurfacePixelFloat");
 
 module sdl3::surface_flags;
 
@@ -3575,54 +3575,54 @@ const FlipMode VERTICAL    =  2;
 module sdl3;
 
 typedef Win32Msg = void*;
-typedef WinRT_DeviceFamily = uint;
-typedef WinRT_Path = uint;
+typedef WinRT_DeviceFamily @constinit = uint;
+typedef WinRT_Path @constinit = uint;
 
 typedef XTaskQueueHandle = void*;
 typedef XUserHandle = void*;
 typedef XEvent = void*;
 
-alias IOSAnimationCallback @if(env::DARWIN) = fn void(void* userdata);
-alias WindowsMessageHook @if(env::WIN32) = fn bool(void* userdata, Win32Msg* msg);
+alias IOSAnimationCallback @feat(DARWIN) = fn void(void* userdata);
+alias WindowsMessageHook @feat(WIN32) = fn bool(void* userdata, Win32Msg* msg);
 alias RequestAndroidPermissionCallback = fn void(void* userdata, ZString permission, bool granted);
 alias X11EventHook= fn bool(void* userdata, XEvent* xevent);
 
 const uint ANDROID_EXTERNAL_STORAGE_READ = 0x01;
 
-fn void* get_android_activity() @extern("SDL_GetAndroidActivity");
-fn ZString get_android_cache_path() @extern("SDL_GetAndroidCachePath");
-fn ZString get_android_external_storage_path() @extern("SDL_GetAndroidExternalStoragePath");
-fn uint get_android_external_storage_state() @extern("SDL_GetAndroidExternalStorageState");
-fn ZString get_android_internal_storage_path() @extern("SDL_GetAndroidInternalStoragePath");
-fn void* get_android_jni_env() @extern("SDL_GetAndroidJNIEnv");
-fn int get_android_sdk_version() @extern("SDL_GetAndroidSDKVersion");
-fn int get_direct3d9_adapter_index(DisplayID displayID) @extern("SDL_GetDirect3D9AdapterIndex");
-fn int get_dxgi_output_info(DisplayID displayID, int* adapterIndex, int* outputIndex) @extern("SDL_GetDXGIOutputInfo");
-fn int get_gdk_default_user(XUserHandle* outUserHandle) @extern("SDL_GetGDKDefaultUser");
-fn int get_gdk_task_queue(XTaskQueueHandle* outTaskQueue) @extern("SDL_GetGDKTaskQueue");
-fn WinRT_DeviceFamily get_win_rt_device_family() @extern("SDL_GetWinRTDeviceFamily")  @if(env::WIN32);
-fn ZString get_win_rtfs_path(WinRT_Path pathType) @extern("SDL_GetWinRTFSPath")  @if(env::WIN32);
-fn bool is_android_tv() @extern("SDL_IsAndroidTV");
-fn bool is_chromebook() @extern("SDL_IsChromebook");
-fn bool is_de_x_mode() @extern("SDL_IsDeXMode");
-fn bool is_tablet() @extern("SDL_IsTablet");
-fn void on_application_did_change_status_bar_orientation() @extern("SDL_OnApplicationDidChangeStatusBarOrientation");
-fn void on_application_did_enter_background() @extern("SDL_OnApplicationDidEnterBackground");
-fn void on_application_did_enter_foreground() @extern("SDL_OnApplicationDidEnterForeground");
-fn void on_application_did_receive_memory_warning() @extern("SDL_OnApplicationDidReceiveMemoryWarning");
-fn void on_application_will_enter_background() @extern("SDL_OnApplicationWillEnterBackground");
-fn void on_application_will_enter_foreground() @extern("SDL_OnApplicationWillEnterForeground");
-fn void on_application_will_terminate() @extern("SDL_OnApplicationWillTerminate");
-fn int request_android_permission(ZString permission, RequestAndroidPermissionCallback cb, void* userdata) @extern("SDL_RequestAndroidPermission");
-fn void send_android_back_button() @extern("SDL_SendAndroidBackButton");
-fn int send_android_message(uint command, int param) @extern("SDL_SendAndroidMessage");
-fn int set_ios_animation_callback(Window* window, int interval, IOSAnimationCallback callback, void* callbackParam) @extern("SDL_SetiOSAnimationCallback") @if(env::DARWIN);
-fn int set_ios_event_pump(bool enabled) @extern("SDL_SetiOSEventPump") @if(env::DARWIN);
-fn int set_linux_thread_priority(long threadID, int priority) @extern("SDL_SetLinuxThreadPriority");
-fn int set_linux_thread_priority_and_policy(long threadID, int sdlPriority, int schedPolicy) @extern("SDL_SetLinuxThreadPriorityAndPolicy");
-fn void set_windows_message_hook(WindowsMessageHook callback, void* userdata) @extern("SDL_SetWindowsMessageHook")  @if(env::WIN32);
-fn void set_x11_event_hook(X11EventHook callback, void* userdata) @extern("SDL_SetX11EventHook");
-fn int show_android_toast(ZString message, int duration, int gravity, int xoffset, int yoffset) @extern("SDL_ShowAndroidToast");
+fn void* get_android_activity() @cname("SDL_GetAndroidActivity");
+fn ZString get_android_cache_path() @cname("SDL_GetAndroidCachePath");
+fn ZString get_android_external_storage_path() @cname("SDL_GetAndroidExternalStoragePath");
+fn uint get_android_external_storage_state() @cname("SDL_GetAndroidExternalStorageState");
+fn ZString get_android_internal_storage_path() @cname("SDL_GetAndroidInternalStoragePath");
+fn void* get_android_jni_env() @cname("SDL_GetAndroidJNIEnv");
+fn int get_android_sdk_version() @cname("SDL_GetAndroidSDKVersion");
+fn int get_direct3d9_adapter_index(DisplayID displayID) @cname("SDL_GetDirect3D9AdapterIndex");
+fn int get_dxgi_output_info(DisplayID displayID, int* adapterIndex, int* outputIndex) @cname("SDL_GetDXGIOutputInfo");
+fn int get_gdk_default_user(XUserHandle* outUserHandle) @cname("SDL_GetGDKDefaultUser");
+fn int get_gdk_task_queue(XTaskQueueHandle* outTaskQueue) @cname("SDL_GetGDKTaskQueue");
+fn WinRT_DeviceFamily get_win_rt_device_family() @cname("SDL_GetWinRTDeviceFamily")  @feat(WIN32);
+fn ZString get_win_rtfs_path(WinRT_Path pathType) @cname("SDL_GetWinRTFSPath")  @feat(WIN32);
+fn bool is_android_tv() @cname("SDL_IsAndroidTV");
+fn bool is_chromebook() @cname("SDL_IsChromebook");
+fn bool is_de_x_mode() @cname("SDL_IsDeXMode");
+fn bool is_tablet() @cname("SDL_IsTablet");
+fn void on_application_did_change_status_bar_orientation() @cname("SDL_OnApplicationDidChangeStatusBarOrientation");
+fn void on_application_did_enter_background() @cname("SDL_OnApplicationDidEnterBackground");
+fn void on_application_did_enter_foreground() @cname("SDL_OnApplicationDidEnterForeground");
+fn void on_application_did_receive_memory_warning() @cname("SDL_OnApplicationDidReceiveMemoryWarning");
+fn void on_application_will_enter_background() @cname("SDL_OnApplicationWillEnterBackground");
+fn void on_application_will_enter_foreground() @cname("SDL_OnApplicationWillEnterForeground");
+fn void on_application_will_terminate() @cname("SDL_OnApplicationWillTerminate");
+fn int request_android_permission(ZString permission, RequestAndroidPermissionCallback cb, void* userdata) @cname("SDL_RequestAndroidPermission");
+fn void send_android_back_button() @cname("SDL_SendAndroidBackButton");
+fn int send_android_message(uint command, int param) @cname("SDL_SendAndroidMessage");
+fn int set_ios_animation_callback(Window* window, int interval, IOSAnimationCallback callback, void* callbackParam) @cname("SDL_SetiOSAnimationCallback") @feat(DARWIN);
+fn int set_ios_event_pump(bool enabled) @cname("SDL_SetiOSEventPump") @feat(DARWIN);
+fn int set_linux_thread_priority(long threadID, int priority) @cname("SDL_SetLinuxThreadPriority");
+fn int set_linux_thread_priority_and_policy(long threadID, int sdlPriority, int schedPolicy) @cname("SDL_SetLinuxThreadPriorityAndPolicy");
+fn void set_windows_message_hook(WindowsMessageHook callback, void* userdata) @cname("SDL_SetWindowsMessageHook")  @feat(WIN32);
+fn void set_x11_event_hook(X11EventHook callback, void* userdata) @cname("SDL_SetX11EventHook");
+fn int show_android_toast(ZString message, int duration, int gravity, int xoffset, int yoffset) @cname("SDL_ShowAndroidToast");
 
 module sdl3::win_rt_device_family;
 
@@ -3642,23 +3642,23 @@ module sdl3;
 
 typedef Thread = void*;
 typedef ThreadID = ulong;
-typedef ThreadPriority = uint;
+typedef ThreadPriority @constinit = uint;
 typedef ThreadLocalStorageID = AtomicInt;
 
 alias ThreadFunction = fn int(void* data);
 alias TLSDestructorCallback = fn void(void* value);
 
-fn void cleanup_tls() @extern("SDL_CleanupTLS");
-fn Thread* create_thread(ThreadFunction func, ZString name, void* data) @extern("SDL_CreateThread");
-fn Thread* create_thread_with_properties(PropertiesID props) @extern("SDL_CreateThreadWithProperties");
-fn void detach_thread(Thread* thread) @extern("SDL_DetachThread");
-fn ThreadID get_current_thread_id() @extern("SDL_GetCurrentThreadID");
-fn ThreadID get_thread_id(Thread* thread) @extern("SDL_GetThreadID");
-fn ZString get_thread_name(Thread* thread) @extern("SDL_GetThreadName");
-fn void* get_tls(ThreadLocalStorageID* id) @extern("SDL_GetTLS");
-fn int set_thread_priority(ThreadPriority priority) @extern("SDL_SetThreadPriority");
-fn int set_tls(ThreadLocalStorageID* id, void* value, TLSDestructorCallback destructor) @extern("SDL_SetTLS");
-fn void wait_thread(Thread* thread, int* status) @extern("SDL_WaitThread");
+fn void cleanup_tls() @cname("SDL_CleanupTLS");
+fn Thread* create_thread(ThreadFunction func, ZString name, void* data) @cname("SDL_CreateThread");
+fn Thread* create_thread_with_properties(PropertiesID props) @cname("SDL_CreateThreadWithProperties");
+fn void detach_thread(Thread* thread) @cname("SDL_DetachThread");
+fn ThreadID get_current_thread_id() @cname("SDL_GetCurrentThreadID");
+fn ThreadID get_thread_id(Thread* thread) @cname("SDL_GetThreadID");
+fn ZString get_thread_name(Thread* thread) @cname("SDL_GetThreadName");
+fn void* get_tls(ThreadLocalStorageID* id) @cname("SDL_GetTLS");
+fn int set_thread_priority(ThreadPriority priority) @cname("SDL_SetThreadPriority");
+fn int set_tls(ThreadLocalStorageID* id, void* value, TLSDestructorCallback destructor) @cname("SDL_SetTLS");
+fn void wait_thread(Thread* thread, int* status) @cname("SDL_WaitThread");
 
 module sdl3::thread_priority;
 
@@ -3671,8 +3671,8 @@ module sdl3;
 
 typedef Time = long;
 
-typedef DateFormat = int;
-typedef TimeFormat = int;
+typedef DateFormat @constinit = int;
+typedef TimeFormat @constinit = int;
 
 struct DateTime
 {
@@ -3687,15 +3687,15 @@ struct DateTime
     int utc_offset;
 }
 
-fn int date_time_to_time(DateTime* dt, Time* ticks) @extern("SDL_DateTimeToTime");
-fn int get_current_time(Time* ticks) @extern("SDL_GetCurrentTime");
-fn int get_date_time_locale_preferences(DateFormat* dateFormat, TimeFormat* timeFormat) @extern("SDL_GetDateTimeLocalePreferences");
-fn int get_day_of_week(int year, int month, int day) @extern("SDL_GetDayOfWeek");
-fn int get_day_of_year(int year, int month, int day) @extern("SDL_GetDayOfYear");
-fn int get_days_in_month(int year, int month) @extern("SDL_GetDaysInMonth");
-fn Time time_from_windows(uint dwLowDateTime, uint dwHighDateTime) @extern("SDL_TimeFromWindows");
-fn int time_to_date_time(Time ticks, DateTime* dt, bool localTime) @extern("SDL_TimeToDateTime");
-fn void time_to_windows(Time ticks, uint* dwLowDateTime, uint* dwHighDateTime) @extern("SDL_TimeToWindows");
+fn int date_time_to_time(DateTime* dt, Time* ticks) @cname("SDL_DateTimeToTime");
+fn int get_current_time(Time* ticks) @cname("SDL_GetCurrentTime");
+fn int get_date_time_locale_preferences(DateFormat* dateFormat, TimeFormat* timeFormat) @cname("SDL_GetDateTimeLocalePreferences");
+fn int get_day_of_week(int year, int month, int day) @cname("SDL_GetDayOfWeek");
+fn int get_day_of_year(int year, int month, int day) @cname("SDL_GetDayOfYear");
+fn int get_days_in_month(int year, int month) @cname("SDL_GetDaysInMonth");
+fn Time time_from_windows(uint dwLowDateTime, uint dwHighDateTime) @cname("SDL_TimeFromWindows");
+fn int time_to_date_time(Time ticks, DateTime* dt, bool localTime) @cname("SDL_TimeToDateTime");
+fn void time_to_windows(Time ticks, uint* dwLowDateTime, uint* dwHighDateTime) @cname("SDL_TimeToWindows");
 
 module sdl3::date_format;
 
@@ -3715,21 +3715,21 @@ typedef TimerID = uint;
 alias NSTimerCallback = fn ulong(void* userdata, TimerID timerID, ulong interval);
 alias TimerCallback = fn uint (void* userdata, TimerID timerID, uint interval);
 
-fn TimerID add_timer(uint interval, TimerCallback callback, void* userdata) @extern("SDL_AddTimer");
-fn TimerID add_timer_ns(ulong interval, NSTimerCallback callback, void* userdata) @extern("SDL_AddTimerNS");
-fn void delay(uint ms) @extern("SDL_Delay");
-fn void delay_ns(ulong ns) @extern("SDL_DelayNS");
-fn ulong get_performance_counter() @extern("SDL_GetPerformanceCounter");
-fn ulong get_performance_frequency() @extern("SDL_GetPerformanceFrequency");
-fn ulong get_ticks() @extern("SDL_GetTicks");
-fn ulong get_ticks_ns() @extern("SDL_GetTicksNS");
-fn int remove_timer(TimerID id) @extern("SDL_RemoveTimer");
+fn TimerID add_timer(uint interval, TimerCallback callback, void* userdata) @cname("SDL_AddTimer");
+fn TimerID add_timer_ns(ulong interval, NSTimerCallback callback, void* userdata) @cname("SDL_AddTimerNS");
+fn void delay(uint ms) @cname("SDL_Delay");
+fn void delay_ns(ulong ns) @cname("SDL_DelayNS");
+fn ulong get_performance_counter() @cname("SDL_GetPerformanceCounter");
+fn ulong get_performance_frequency() @cname("SDL_GetPerformanceFrequency");
+fn ulong get_ticks() @cname("SDL_GetTicks");
+fn ulong get_ticks_ns() @cname("SDL_GetTicksNS");
+fn int remove_timer(TimerID id) @cname("SDL_RemoveTimer");
 
 module sdl3;
 
 typedef FingerID = ulong;
 typedef TouchID = ulong;
-typedef TouchDeviceType = int;
+typedef TouchDeviceType @constinit = int;
 
 struct Finger
 {
@@ -3739,11 +3739,11 @@ struct Finger
     float pressure;
 }
 
-fn ZString get_touch_device_name(TouchID touchID) @extern("SDL_GetTouchDeviceName");
-fn TouchID * get_touch_devices(int* count) @extern("SDL_GetTouchDevices");
-fn TouchDeviceType get_touch_device_type(TouchID touchID) @extern("SDL_GetTouchDeviceType");
+fn ZString get_touch_device_name(TouchID touchID) @cname("SDL_GetTouchDeviceName");
+fn TouchID * get_touch_devices(int* count) @cname("SDL_GetTouchDevices");
+fn TouchDeviceType get_touch_device_type(TouchID touchID) @cname("SDL_GetTouchDeviceType");
 
-fn Finger** _get_touch_fingers(TouchID touchID, int* count) @extern("SDL_GetTouchFingers") @local;
+fn Finger** _get_touch_fingers(TouchID touchID, int* count) @cname("SDL_GetTouchFingers") @local;
 
 macro Finger[] get_touch_fingers(TouchID touchID)
 {
@@ -3764,8 +3764,8 @@ const TouchDeviceType SDL_TOUCH_DEVICE_INDIRECT_RELATIVE  =   2;
 
 module sdl3;
 
-fn ZString get_revision() @extern("SDL_GetRevision");
-fn int get_version() @extern("SDL_GetVersion");
+fn ZString get_revision() @cname("SDL_GetRevision");
+fn int get_version() @cname("SDL_GetVersion");
 
 macro int versionnum_major(int version) => ((version) / 1000000);
 macro int versionnum_minor(version) => (((version) / 1000) % 1000);
@@ -3774,16 +3774,16 @@ macro int versionnum_micro(int version) => ((version) % 1000);
 module sdl3;
 
 typedef Window = void*;
-typedef WindowFlags = ulong;
-typedef WindowProperty = inline char*;
+typedef WindowFlags @constinit = ulong;
+typedef WindowProperty @constinit = inline char*;
 typedef WindowID = uint;
 
 typedef DisplayID = uint;
 typedef DisplayModeData = void*;
-typedef DisplayOrientation = int;
+typedef DisplayOrientation @constinit = int;
 
-typedef SystemTheme = int;
-typedef FlashOperation = int;
+typedef SystemTheme @constinit = int;
+typedef FlashOperation @constinit = int;
 
 typedef EGLDisplay = void*;
 typedef EGLConfig  = void*;
@@ -3795,9 +3795,9 @@ alias EGLAttribArrayCallback = fn EGLAttrib*();
 alias EGLIntArrayCallback = fn EGLint*();
 
 typedef GLContext = void*;
-typedef GLattr = uint;
+typedef GLattr @constinit = uint;
 
-typedef HitTestResult = uint;
+typedef HitTestResult @constinit = uint;
 alias HitTest = fn HitTestResult(Window* win, Point* area, void* data);
 
 struct DisplayMode
@@ -3813,36 +3813,36 @@ struct DisplayMode
     DisplayModeData* internal;
 }
 
-fn Window* create_popup_window(Window* parent, int offset_x, int offset_y, int w, int h, WindowFlags flags) @extern("SDL_CreatePopupWindow");
-fn Window* create_window(ZString title, int w, int h, WindowFlags flags) @extern("SDL_CreateWindow");
-fn Window* create_window_with_properties(PropertiesID props) @extern("SDL_CreateWindowWithProperties");
-fn void destroy_window(Window* window) @extern("SDL_DestroyWindow");
-fn int destroy_window_surface(Window* window) @extern("SDL_DestroyWindowSurface");
-fn int disable_screen_saver() @extern("SDL_DisableScreenSaver");
-fn int enable_screen_saver() @extern("SDL_EnableScreenSaver");
-fn int flash_window(Window* window, FlashOperation operation) @extern("SDL_FlashWindow");
-fn int show_window(Window* window) @extern("SDL_ShowWindow");
-fn int get_window_aspect_ratio(Window* window, float* min_aspect, float* max_aspect) @extern("SDL_GetWindowAspectRatio");
-fn int get_window_borders_size(Window* window, int* top, int* left, int* bottom, int* right) @extern("SDL_GetWindowBordersSize");
-fn float get_window_display_scale(Window* window) @extern("SDL_GetWindowDisplayScale");
-fn WindowFlags get_window_flags(Window* window) @extern("SDL_GetWindowFlags");
-fn Window* get_window_from_id(WindowID id) @extern("SDL_GetWindowFromID");
-fn DisplayMode* get_window_fullscreen_mode(Window* window) @extern("SDL_GetWindowFullscreenMode");
-fn void* get_window_icc_profile(Window* window, usz* size) @extern("SDL_GetWindowICCProfile");
-fn WindowID get_window_id(Window* window) @extern("SDL_GetWindowID");
-fn bool get_window_keyboard_grab(Window* window) @extern("SDL_GetWindowKeyboardGrab");
-fn int get_window_maximum_size(Window* window, int* w, int* h) @extern("SDL_GetWindowMaximumSize");
-fn int get_window_minimum_size(Window* window, int* w, int* h) @extern("SDL_GetWindowMinimumSize");
-fn bool get_window_mouse_grab(Window* window) @extern("SDL_GetWindowMouseGrab");
-fn Rect* get_window_mouse_rect(Window* window) @extern("SDL_GetWindowMouseRect");
-fn float get_window_opacity(Window* window) @extern("SDL_GetWindowOpacity");
-fn Window* get_window_parent(Window* window) @extern("SDL_GetWindowParent");
-fn float get_window_pixel_density(Window* window) @extern("SDL_GetWindowPixelDensity");
-fn PixelFormat get_window_pixel_format(Window* window) @extern("SDL_GetWindowPixelFormat");
-fn int get_window_position(Window* window, int* x, int* y) @extern("SDL_GetWindowPosition");
-fn PropertiesID get_window_properties(Window* window) @extern("SDL_GetWindowProperties");
+fn Window* create_popup_window(Window* parent, int offset_x, int offset_y, int w, int h, WindowFlags flags) @cname("SDL_CreatePopupWindow");
+fn Window* create_window(ZString title, int w, int h, WindowFlags flags) @cname("SDL_CreateWindow");
+fn Window* create_window_with_properties(PropertiesID props) @cname("SDL_CreateWindowWithProperties");
+fn void destroy_window(Window* window) @cname("SDL_DestroyWindow");
+fn int destroy_window_surface(Window* window) @cname("SDL_DestroyWindowSurface");
+fn int disable_screen_saver() @cname("SDL_DisableScreenSaver");
+fn int enable_screen_saver() @cname("SDL_EnableScreenSaver");
+fn int flash_window(Window* window, FlashOperation operation) @cname("SDL_FlashWindow");
+fn int show_window(Window* window) @cname("SDL_ShowWindow");
+fn int get_window_aspect_ratio(Window* window, float* min_aspect, float* max_aspect) @cname("SDL_GetWindowAspectRatio");
+fn int get_window_borders_size(Window* window, int* top, int* left, int* bottom, int* right) @cname("SDL_GetWindowBordersSize");
+fn float get_window_display_scale(Window* window) @cname("SDL_GetWindowDisplayScale");
+fn WindowFlags get_window_flags(Window* window) @cname("SDL_GetWindowFlags");
+fn Window* get_window_from_id(WindowID id) @cname("SDL_GetWindowFromID");
+fn DisplayMode* get_window_fullscreen_mode(Window* window) @cname("SDL_GetWindowFullscreenMode");
+fn void* get_window_icc_profile(Window* window, usz* size) @cname("SDL_GetWindowICCProfile");
+fn WindowID get_window_id(Window* window) @cname("SDL_GetWindowID");
+fn bool get_window_keyboard_grab(Window* window) @cname("SDL_GetWindowKeyboardGrab");
+fn int get_window_maximum_size(Window* window, int* w, int* h) @cname("SDL_GetWindowMaximumSize");
+fn int get_window_minimum_size(Window* window, int* w, int* h) @cname("SDL_GetWindowMinimumSize");
+fn bool get_window_mouse_grab(Window* window) @cname("SDL_GetWindowMouseGrab");
+fn Rect* get_window_mouse_rect(Window* window) @cname("SDL_GetWindowMouseRect");
+fn float get_window_opacity(Window* window) @cname("SDL_GetWindowOpacity");
+fn Window* get_window_parent(Window* window) @cname("SDL_GetWindowParent");
+fn float get_window_pixel_density(Window* window) @cname("SDL_GetWindowPixelDensity");
+fn PixelFormat get_window_pixel_format(Window* window) @cname("SDL_GetWindowPixelFormat");
+fn int get_window_position(Window* window, int* x, int* y) @cname("SDL_GetWindowPosition");
+fn PropertiesID get_window_properties(Window* window) @cname("SDL_GetWindowProperties");
 
-fn Window** _get_windows(int* count) @extern("SDL_GetWindows") @local;
+fn Window** _get_windows(int* count) @cname("SDL_GetWindows") @local;
 
 macro Window[] get_windows()
 {
@@ -3854,85 +3854,85 @@ macro Window[] get_windows()
     return windows;
 }
 
-fn int get_window_safe_area(Window* window, Rect* rect) @extern("SDL_GetWindowSafeArea");
-fn int get_window_size(Window* window, int* w, int* h) @extern("SDL_GetWindowSize");
-fn int get_window_size_in_pixels(Window* window, int* w, int* h) @extern("SDL_GetWindowSizeInPixels");
-fn Surface* get_window_surface(Window* window) @extern("SDL_GetWindowSurface");
-fn int get_window_surface_v_sync(Window* window, int* vsync) @extern("SDL_GetWindowSurfaceVSync");
-fn ZString get_window_title(Window* window) @extern("SDL_GetWindowTitle");
-fn int hide_window(Window* window) @extern("SDL_HideWindow");
-fn int maximize_window(Window* window) @extern("SDL_MaximizeWindow");
-fn int minimize_window(Window* window) @extern("SDL_MinimizeWindow");
-fn int raise_window(Window* window) @extern("SDL_RaiseWindow");
-fn int restore_window(Window* window) @extern("SDL_RestoreWindow");
-fn bool screen_saver_enabled() @extern("SDL_ScreenSaverEnabled");
-fn int set_window_always_on_top(Window* window, bool on_top) @extern("SDL_SetWindowAlwaysOnTop");
-fn int set_window_aspect_ratio(Window* window, float min_aspect, float max_aspect) @extern("SDL_SetWindowAspectRatio");
-fn int set_window_bordered(Window* window, bool bordered) @extern("SDL_SetWindowBordered");
-fn int set_window_focusable(Window* window, bool focusable) @extern("SDL_SetWindowFocusable");
-fn int set_window_fullscreen(Window* window, bool fullscreen) @extern("SDL_SetWindowFullscreen");
-fn int set_window_fullscreen_mode(Window* window, DisplayMode* mode) @extern("SDL_SetWindowFullscreenMode");
-fn int set_window_hit_test(Window* window, HitTest callback, void* callback_data) @extern("SDL_SetWindowHitTest");
-fn int set_window_icon(Window* window, Surface* icon) @extern("SDL_SetWindowIcon");
-fn int set_window_keyboard_grab(Window* window, bool grabbed) @extern("SDL_SetWindowKeyboardGrab");
-fn int set_window_maximum_size(Window* window, int max_w, int max_h) @extern("SDL_SetWindowMaximumSize");
-fn int set_window_minimum_size(Window* window, int min_w, int min_h) @extern("SDL_SetWindowMinimumSize");
-fn int set_window_modal_for(Window* modal_window, Window* parent_window) @extern("SDL_SetWindowModalFor");
-fn int set_window_mouse_grab(Window* window, bool grabbed) @extern("SDL_SetWindowMouseGrab");
-fn int set_window_mouse_rect(Window* window, Rect* rect) @extern("SDL_SetWindowMouseRect");
-fn int set_window_opacity(Window* window, float opacity) @extern("SDL_SetWindowOpacity");
-fn int set_window_position(Window* window, int x, int y) @extern("SDL_SetWindowPosition");
-fn int set_window_resizable(Window* window, bool resizable) @extern("SDL_SetWindowResizable");
-fn int set_window_shape(Window* window, Surface* shape) @extern("SDL_SetWindowShape");
-fn int set_window_size(Window* window, int w, int h) @extern("SDL_SetWindowSize");
-fn int set_window_surface_v_sync(Window* window, int vsync) @extern("SDL_SetWindowSurfaceVSync");
-fn int set_window_title(Window* window, ZString title) @extern("SDL_SetWindowTitle");
-fn int show_window_system_menu(Window* window, int x, int y) @extern("SDL_ShowWindowSystemMenu");
-fn int sync_window(Window* window) @extern("SDL_SyncWindow");
-fn int update_window_surface(Window* window) @extern("SDL_UpdateWindowSurface");
-fn int update_window_surface_rects(Window* window, Rect* rects, int numrects) @extern("SDL_UpdateWindowSurfaceRects");
-fn bool window_has_surface(Window* window) @extern("SDL_WindowHasSurface");
-fn int get_closest_fullscreen_display_mode(DisplayID displayID, int w, int h, float refresh_rate, bool include_high_density_modes,DisplayMode* mode) @extern("SDL_GetClosestFullscreenDisplayMode");
-fn DisplayMode* get_current_display_mode(DisplayID displayID) @extern("SDL_GetCurrentDisplayMode");
-fn DisplayOrientation get_current_display_orientation(DisplayID displayID) @extern("SDL_GetCurrentDisplayOrientation");
-fn ZString get_current_video_driver() @extern("SDL_GetCurrentVideoDriver");
-fn DisplayMode* get_desktop_display_mode(DisplayID displayID) @extern("SDL_GetDesktopDisplayMode");
-fn int get_display_bounds(DisplayID displayID, Rect* rect) @extern("SDL_GetDisplayBounds");
-fn float get_display_content_scale(DisplayID displayID) @extern("SDL_GetDisplayContentScale");
-fn DisplayID get_display_for_point(Point* point) @extern("SDL_GetDisplayForPoint");
-fn DisplayID get_display_for_rect(Rect* rect) @extern("SDL_GetDisplayForRect");
-fn DisplayID get_display_for_window(Window* window) @extern("SDL_GetDisplayForWindow");
-fn ZString get_display_name(DisplayID displayID) @extern("SDL_GetDisplayName");
-fn PropertiesID get_display_properties(DisplayID displayID) @extern("SDL_GetDisplayProperties");
-fn DisplayID* get_displays(int* count) @extern("SDL_GetDisplays");
-fn int get_display_usable_bounds(DisplayID displayID, Rect* rect) @extern("SDL_GetDisplayUsableBounds");
-fn DisplayMode** get_fullscreen_display_modes(DisplayID displayID, int* count) @extern("SDL_GetFullscreenDisplayModes");
-fn Window* get_grabbed_window() @extern("SDL_GetGrabbedWindow");
-fn DisplayOrientation get_natural_display_orientation(DisplayID displayID) @extern("SDL_GetNaturalDisplayOrientation");
-fn DisplayID get_primary_display() @extern("SDL_GetPrimaryDisplay");
-fn int get_num_video_drivers() @extern("SDL_GetNumVideoDrivers");
-fn ZString get_video_driver(int index) @extern("SDL_GetVideoDriver");
-fn SystemTheme get_system_theme() @extern("SDL_GetSystemTheme");
-fn GLContext* gl_create_context(Window* window) @extern("SDL_GL_CreateContext");
-fn int gl_destroy_context(GLContext context) @extern("SDL_GL_DestroyContext");
-fn bool gl_extension_supported(ZString extension) @extern("SDL_GL_ExtensionSupported");
-fn int gl_get_attribute(GLattr attr, int* value) @extern("SDL_GL_GetAttribute");
-fn GLContext gl_get_current_context() @extern("SDL_GL_GetCurrentContext");
-fn Window* gl_get_current_window() @extern("SDL_GL_GetCurrentWindow");
-fn FunctionPointer gl_get_proc_address(ZString proc) @extern("SDL_GL_GetProcAddress");
-fn int gl_get_swap_interval(int* interval) @extern("SDL_GL_GetSwapInterval");
-fn int gl_load_library(ZString path) @extern("SDL_GL_LoadLibrary");
-fn int gl_make_current(Window* window, GLContext context) @extern("SDL_GL_MakeCurrent");
-fn void gl_reset_attributes() @extern("SDL_GL_ResetAttributes");
-fn int gl_set_attribute(GLattr attr, int value) @extern("SDL_GL_SetAttribute");
-fn int gl_set_swap_interval(int interval) @extern("SDL_GL_SetSwapInterval");
-fn int gl_swap_window(Window* window,) @extern("SDL_GL_SwapWindow");
-fn void gl_unload_library() @extern("SDL_GL_UnloadLibrary");
-fn EGLConfig egl_get_current_config() @extern("SDL_EGL_GetCurrentConfig");
-fn EGLDisplay egl_get_current_display() @extern("SDL_EGL_GetCurrentDisplay");
-fn FunctionPointer egl_get_proc_address(ZString proc) @extern("SDL_EGL_GetProcAddress");
-fn EGLSurface egl_get_window_surface(Window* window) @extern("SDL_EGL_GetWindowSurface");
-fn void egl_set_attribute_callbacks(EGLAttribArrayCallback platformAttribCallback, EGLIntArrayCallback surfaceAttribCallback, EGLIntArrayCallback contextAttribCallback) @extern("SDL_EGL_SetAttributeCallbacks");
+fn int get_window_safe_area(Window* window, Rect* rect) @cname("SDL_GetWindowSafeArea");
+fn int get_window_size(Window* window, int* w, int* h) @cname("SDL_GetWindowSize");
+fn int get_window_size_in_pixels(Window* window, int* w, int* h) @cname("SDL_GetWindowSizeInPixels");
+fn Surface* get_window_surface(Window* window) @cname("SDL_GetWindowSurface");
+fn int get_window_surface_v_sync(Window* window, int* vsync) @cname("SDL_GetWindowSurfaceVSync");
+fn ZString get_window_title(Window* window) @cname("SDL_GetWindowTitle");
+fn int hide_window(Window* window) @cname("SDL_HideWindow");
+fn int maximize_window(Window* window) @cname("SDL_MaximizeWindow");
+fn int minimize_window(Window* window) @cname("SDL_MinimizeWindow");
+fn int raise_window(Window* window) @cname("SDL_RaiseWindow");
+fn int restore_window(Window* window) @cname("SDL_RestoreWindow");
+fn bool screen_saver_enabled() @cname("SDL_ScreenSaverEnabled");
+fn int set_window_always_on_top(Window* window, bool on_top) @cname("SDL_SetWindowAlwaysOnTop");
+fn int set_window_aspect_ratio(Window* window, float min_aspect, float max_aspect) @cname("SDL_SetWindowAspectRatio");
+fn int set_window_bordered(Window* window, bool bordered) @cname("SDL_SetWindowBordered");
+fn int set_window_focusable(Window* window, bool focusable) @cname("SDL_SetWindowFocusable");
+fn int set_window_fullscreen(Window* window, bool fullscreen) @cname("SDL_SetWindowFullscreen");
+fn int set_window_fullscreen_mode(Window* window, DisplayMode* mode) @cname("SDL_SetWindowFullscreenMode");
+fn int set_window_hit_test(Window* window, HitTest callback, void* callback_data) @cname("SDL_SetWindowHitTest");
+fn int set_window_icon(Window* window, Surface* icon) @cname("SDL_SetWindowIcon");
+fn int set_window_keyboard_grab(Window* window, bool grabbed) @cname("SDL_SetWindowKeyboardGrab");
+fn int set_window_maximum_size(Window* window, int max_w, int max_h) @cname("SDL_SetWindowMaximumSize");
+fn int set_window_minimum_size(Window* window, int min_w, int min_h) @cname("SDL_SetWindowMinimumSize");
+fn int set_window_modal_for(Window* modal_window, Window* parent_window) @cname("SDL_SetWindowModalFor");
+fn int set_window_mouse_grab(Window* window, bool grabbed) @cname("SDL_SetWindowMouseGrab");
+fn int set_window_mouse_rect(Window* window, Rect* rect) @cname("SDL_SetWindowMouseRect");
+fn int set_window_opacity(Window* window, float opacity) @cname("SDL_SetWindowOpacity");
+fn int set_window_position(Window* window, int x, int y) @cname("SDL_SetWindowPosition");
+fn int set_window_resizable(Window* window, bool resizable) @cname("SDL_SetWindowResizable");
+fn int set_window_shape(Window* window, Surface* shape) @cname("SDL_SetWindowShape");
+fn int set_window_size(Window* window, int w, int h) @cname("SDL_SetWindowSize");
+fn int set_window_surface_v_sync(Window* window, int vsync) @cname("SDL_SetWindowSurfaceVSync");
+fn int set_window_title(Window* window, ZString title) @cname("SDL_SetWindowTitle");
+fn int show_window_system_menu(Window* window, int x, int y) @cname("SDL_ShowWindowSystemMenu");
+fn int sync_window(Window* window) @cname("SDL_SyncWindow");
+fn int update_window_surface(Window* window) @cname("SDL_UpdateWindowSurface");
+fn int update_window_surface_rects(Window* window, Rect* rects, int numrects) @cname("SDL_UpdateWindowSurfaceRects");
+fn bool window_has_surface(Window* window) @cname("SDL_WindowHasSurface");
+fn int get_closest_fullscreen_display_mode(DisplayID displayID, int w, int h, float refresh_rate, bool include_high_density_modes,DisplayMode* mode) @cname("SDL_GetClosestFullscreenDisplayMode");
+fn DisplayMode* get_current_display_mode(DisplayID displayID) @cname("SDL_GetCurrentDisplayMode");
+fn DisplayOrientation get_current_display_orientation(DisplayID displayID) @cname("SDL_GetCurrentDisplayOrientation");
+fn ZString get_current_video_driver() @cname("SDL_GetCurrentVideoDriver");
+fn DisplayMode* get_desktop_display_mode(DisplayID displayID) @cname("SDL_GetDesktopDisplayMode");
+fn int get_display_bounds(DisplayID displayID, Rect* rect) @cname("SDL_GetDisplayBounds");
+fn float get_display_content_scale(DisplayID displayID) @cname("SDL_GetDisplayContentScale");
+fn DisplayID get_display_for_point(Point* point) @cname("SDL_GetDisplayForPoint");
+fn DisplayID get_display_for_rect(Rect* rect) @cname("SDL_GetDisplayForRect");
+fn DisplayID get_display_for_window(Window* window) @cname("SDL_GetDisplayForWindow");
+fn ZString get_display_name(DisplayID displayID) @cname("SDL_GetDisplayName");
+fn PropertiesID get_display_properties(DisplayID displayID) @cname("SDL_GetDisplayProperties");
+fn DisplayID* get_displays(int* count) @cname("SDL_GetDisplays");
+fn int get_display_usable_bounds(DisplayID displayID, Rect* rect) @cname("SDL_GetDisplayUsableBounds");
+fn DisplayMode** get_fullscreen_display_modes(DisplayID displayID, int* count) @cname("SDL_GetFullscreenDisplayModes");
+fn Window* get_grabbed_window() @cname("SDL_GetGrabbedWindow");
+fn DisplayOrientation get_natural_display_orientation(DisplayID displayID) @cname("SDL_GetNaturalDisplayOrientation");
+fn DisplayID get_primary_display() @cname("SDL_GetPrimaryDisplay");
+fn int get_num_video_drivers() @cname("SDL_GetNumVideoDrivers");
+fn ZString get_video_driver(int index) @cname("SDL_GetVideoDriver");
+fn SystemTheme get_system_theme() @cname("SDL_GetSystemTheme");
+fn GLContext* gl_create_context(Window* window) @cname("SDL_GL_CreateContext");
+fn int gl_destroy_context(GLContext context) @cname("SDL_GL_DestroyContext");
+fn bool gl_extension_supported(ZString extension) @cname("SDL_GL_ExtensionSupported");
+fn int gl_get_attribute(GLattr attr, int* value) @cname("SDL_GL_GetAttribute");
+fn GLContext gl_get_current_context() @cname("SDL_GL_GetCurrentContext");
+fn Window* gl_get_current_window() @cname("SDL_GL_GetCurrentWindow");
+fn FunctionPointer gl_get_proc_address(ZString proc) @cname("SDL_GL_GetProcAddress");
+fn int gl_get_swap_interval(int* interval) @cname("SDL_GL_GetSwapInterval");
+fn int gl_load_library(ZString path) @cname("SDL_GL_LoadLibrary");
+fn int gl_make_current(Window* window, GLContext context) @cname("SDL_GL_MakeCurrent");
+fn void gl_reset_attributes() @cname("SDL_GL_ResetAttributes");
+fn int gl_set_attribute(GLattr attr, int value) @cname("SDL_GL_SetAttribute");
+fn int gl_set_swap_interval(int interval) @cname("SDL_GL_SetSwapInterval");
+fn int gl_swap_window(Window* window,) @cname("SDL_GL_SwapWindow");
+fn void gl_unload_library() @cname("SDL_GL_UnloadLibrary");
+fn EGLConfig egl_get_current_config() @cname("SDL_EGL_GetCurrentConfig");
+fn EGLDisplay egl_get_current_display() @cname("SDL_EGL_GetCurrentDisplay");
+fn FunctionPointer egl_get_proc_address(ZString proc) @cname("SDL_EGL_GetProcAddress");
+fn EGLSurface egl_get_window_surface(Window* window) @cname("SDL_EGL_GetWindowSurface");
+fn void egl_set_attribute_callbacks(EGLAttribArrayCallback platformAttribCallback, EGLIntArrayCallback surfaceAttribCallback, EGLIntArrayCallback contextAttribCallback) @cname("SDL_EGL_SetAttributeCallbacks");
 
 
 module sdl3::window_flags;
@@ -4104,7 +4104,7 @@ typedef VkInstance = void*;
 typedef VkPhysicalDevice = void*;
 typedef VkSurfaceKHR = void*;
 
-fn char** _vulkan_get_instance_extensions(uint* count) @extern("SDL_Vulkan_GetInstanceExtensions") @local;
+fn char** _vulkan_get_instance_extensions(uint* count) @cname("SDL_Vulkan_GetInstanceExtensions") @local;
 
 macro ZString[] vulkan_get_instance_extensions()
 {
@@ -4116,9 +4116,9 @@ macro ZString[] vulkan_get_instance_extensions()
     return extensions;
 }
 
-fn int vulkan_create_surface(Window* window, VkInstance instance, VkAllocationCallbacks* allocator, VkSurfaceKHR* surface) @extern("SDL_Vulkan_CreateSurface");
-fn void vulkan_destroy_surface(VkInstance instance, VkSurfaceKHR surface, VkAllocationCallbacks* allocator) @extern("SDL_Vulkan_DestroySurface");
-fn bool vulkan_get_presentation_support(VkInstance instance, VkPhysicalDevice physicalDevice, uint queueFamilyIndex) @extern("SDL_Vulkan_GetPresentationSupport");
-fn FunctionPointer vulkan_get_vk_get_instance_proc_addr() @extern("SDL_Vulkan_GetVkGetInstanceProcAddr");
-fn int vulkan_load_library(ZString path) @extern("SDL_Vulkan_LoadLibrary");
-fn void vulkan_unload_library() @extern("SDL_Vulkan_UnloadLibrary");
+fn int vulkan_create_surface(Window* window, VkInstance instance, VkAllocationCallbacks* allocator, VkSurfaceKHR* surface) @cname("SDL_Vulkan_CreateSurface");
+fn void vulkan_destroy_surface(VkInstance instance, VkSurfaceKHR surface, VkAllocationCallbacks* allocator) @cname("SDL_Vulkan_DestroySurface");
+fn bool vulkan_get_presentation_support(VkInstance instance, VkPhysicalDevice physicalDevice, uint queueFamilyIndex) @cname("SDL_Vulkan_GetPresentationSupport");
+fn FunctionPointer vulkan_get_vk_get_instance_proc_addr() @cname("SDL_Vulkan_GetVkGetInstanceProcAddr");
+fn int vulkan_load_library(ZString path) @cname("SDL_Vulkan_LoadLibrary");
+fn void vulkan_unload_library() @cname("SDL_Vulkan_UnloadLibrary");
